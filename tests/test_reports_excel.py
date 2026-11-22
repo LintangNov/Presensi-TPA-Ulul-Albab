@@ -57,6 +57,27 @@ def test_export_round_trip_has_two_sheets_and_custom_field(tmp_path):
     assert workbook["Ringkasan"]["D2"].value == 0
 
 
+def test_export_round_trip_with_json_string_extra_data():
+    content = export_workbook(
+        [
+            {
+                "tanggal": "2026-10-04",
+                "nomor_urut": 1,
+                "nama": "Alya",
+                "waktu": "07:00",
+                "status": "Hadir",
+                "sumber": "manual",
+                "catatan": "Baik",
+                "extra_data": '{"nama_wali": "Ibu Alya"}',
+            }
+        ],
+        [{"nomor_urut": 1, "nama": "Alya", "Hadir": 1, "Izin": 0, "Sakit": 0, "Alpha": 0}],
+        [{"field_key": "nama_wali", "field_label": "Nama Wali"}],
+    )
+    workbook = load_workbook(BytesIO(content), data_only=True)
+    assert workbook["Rekap"]["O2"].value == "Ibu Alya"
+
+
 def test_import_preview_valid_and_problem_rows(tmp_path):
     students = StudentService(tmp_path / "import.db")
     students.add_field("Nama Wali")

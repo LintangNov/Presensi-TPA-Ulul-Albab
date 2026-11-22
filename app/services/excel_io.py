@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from io import BytesIO
 from typing import Any
 
@@ -45,6 +46,13 @@ def export_workbook(
         cell.font = Font(bold=True)
     for row in rows:
         extra = row.get("extra_data") or {}
+        if isinstance(extra, str):
+            try:
+                extra = json.loads(extra)
+            except Exception:
+                extra = {}
+        if not isinstance(extra, dict):
+            extra = {}
         detail.append(
             [
                 row.get("tanggal", ""),
