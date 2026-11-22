@@ -4,11 +4,11 @@
 
 Aplikasi berjalan sepenuhnya di PC Windows:
 
-- USB RFID reader tipe keyboard emulator dicolok langsung ke PC.
-- FastAPI hanya bind ke `127.0.0.1`.
-- Admin dibuka di browser pada `/admin`.
+- Server lokal: Backend FastAPI mendengarkan pada port 8000 (dapat diakses lokal PC maupun perangkat HP pada jaringan Wi-Fi lokal untuk pengujian).
+- Admin dibuka di browser pada `/admin` (hanya dapat dibuka dari PC lokal `127.0.0.1`).
 - Scanner dibuka sebagai jendela Edge app pada `/scan`.
-- Tidak ada HP, OTG, Wi-Fi, hotspot, QR, atau aturan firewall.
+- Simulator RFID dibuka melalui browser HP/PC pada `/sim`.
+- Sinkronisasi real-time lintas-perangkat menggunakan Server-Sent Events (SSE) pada `/api/stream`.
 
 `/api/ping` dipertahankan sebagai health-check lokal untuk script Windows.
 Port utama adalah 8000; `Start-Absensi.bat` memakai port 8001 sampai 8010

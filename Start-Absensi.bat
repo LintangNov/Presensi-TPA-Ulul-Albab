@@ -37,7 +37,7 @@ if exist "%~dp0AbsensiTPA.exe" (
 if defined APP_EXE (
   start "Absensi TPA" /min "!APP_EXE!"
 ) else if exist ".venv\Scripts\python.exe" (
-  start "Absensi TPA" /min ".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port !PORT!
+  start "Absensi TPA" /min ".venv\Scripts\python.exe" -m uvicorn app.main:app --host 0.0.0.0 --port !PORT!
 ) else (
   echo Aplikasi belum dikemas dan virtual environment tidak ditemukan.
   echo Pastikan folder AbsensiTPA berisi AbsensiTPA.exe berada sejajar
@@ -57,5 +57,6 @@ exit /b 1
 
 :ready
 echo Absensi TPA berjalan di http://127.0.0.1:!PORT!
+echo Simulator RFID (HP/PC): http://127.0.0.1:!PORT!/sim (ganti 127.0.0.1 dengan IP Wi-Fi PC)
 start "" "http://127.0.0.1:!PORT!/admin"
 start "" msedge.exe --app="http://127.0.0.1:!PORT!/scan"

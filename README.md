@@ -52,8 +52,12 @@ Pengurus dapat mengelola data anak melalui menu Data Anak (tambah, ubah, nonakti
 - Pencadangan otomatis (backup) dibuat setiap aplikasi dimulai dan berulang setiap 24 jam ke folder `data/backup/`, mempertahankan 30 salinan terbaru secara bergilir.
 - Pencatatan log sistem menggunakan berkas berputar (rotating log) di folder `logs/app.log`.
 
-### 8. Simulator Pemindai
-Halaman simulator tersedia di `/admin/simulator` untuk menguji alur presensi dan pendaftaran kartu melalui antarmuka web tanpa harus menyambungkan perangkat keras RFID reader.
+### 8. Simulator Kartu RFID (Mobile & Web)
+Simulator kartu RFID berbasis web tersedia di rute `/sim` (misal `http://192.168.x.x:8000/sim` dibuka dari browser HP atau `http://127.0.0.1:8000/sim` di PC).
+- **Tampilan Grid Kartu**: Menyajikan daftar kartu uji coba dalam bentuk kisi responsif (grid) yang menampilkan label/nomor kartu dan ID RFID.
+- **Kelola Kartu Uji (Tambah, Edit, Hapus)**: Tombol aksi mengambang (*Floating Action Button*) `+` di pojok kanan bawah memunculkan dialog formulir untuk menambah atau mengubah kartu uji, dilengkapi tombol acak UID.
+- **Penyimpanan Lokal**: Kartu uji tersimpan secara persisten pada browser perangkat penguji (`localStorage`).
+- **Simulasi Tap Real-Time**: Mengetuk salah satu kartu di layar HP akan langsung mengirimkan aksi tap ke sistem dan disiarkan secara seketika (*real-time*) ke panel admin dan display TV melalui Server-Sent Events (SSE).
 
 ---
 

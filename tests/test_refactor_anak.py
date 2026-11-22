@@ -82,7 +82,6 @@ def _get_html(target_app, path: str, client_ip: str = "127.0.0.1") -> str:
 def test_no_murid_or_santri_in_ui_pages(tmp_path, monkeypatch):
     """Memastikan kata 'murid' dan 'santri' tidak muncul di teks maupun atribut user-facing."""
     from app.routers import admin as admin_router
-    from app.services import scanner_simulator
     from app.services.reports import ReportService
 
     test_db = tmp_path / "ui_clean.db"
@@ -96,9 +95,6 @@ def test_no_murid_or_santri_in_ui_pages(tmp_path, monkeypatch):
     monkeypatch.setattr(admin_router, "DB_PATH", test_db)
     monkeypatch.setattr(admin_router, "students", test_students)
     monkeypatch.setattr(admin_router, "reports", test_reports)
-    monkeypatch.setattr(scanner_simulator, "students", test_students)
-    monkeypatch.setattr(scanner_simulator, "attendance", test_attendance)
-    monkeypatch.setattr(scanner_simulator, "is_simulation_enabled", lambda: True)
 
     pages = [
         "/admin",
@@ -107,7 +103,6 @@ def test_no_murid_or_santri_in_ui_pages(tmp_path, monkeypatch):
         "/admin/rekap",
         "/admin/import",
         "/admin/fields",
-        "/admin/simulator",
         "/scan",
     ]
 

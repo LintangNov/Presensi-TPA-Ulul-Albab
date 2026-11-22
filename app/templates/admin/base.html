@@ -29,9 +29,6 @@
         <a href="/admin/rekap" {% if request.url.path.startswith("/admin/rekap") %}aria-current="page"{% endif %}>Rekap & Laporan</a>
         <a href="/admin/import" {% if request.url.path.startswith("/admin/import") %}aria-current="page"{% endif %}>Impor Excel</a>
         <a href="/admin/fields" {% if request.url.path.startswith("/admin/fields") %}aria-current="page"{% endif %}>Pengaturan</a>
-        {% if request.app.state.simulator_enabled %}
-        <a href="/admin/simulator" {% if request.url.path == "/admin/simulator" %}aria-current="page"{% endif %}>Simulator RFID</a>
-        {% endif %}
       </nav>
     </aside>
 

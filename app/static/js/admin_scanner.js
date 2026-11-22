@@ -77,6 +77,66 @@
     }
   }
 
+  let lastProcessedTapId = "";
+  let lastProcessedTime = 0;
+
+  function handleTapResult(result, uid) {
+    if (!result) return;
+    const tapSignature = `${uid}-${result.waktu || ""}-${result.hasil || ""}`;
+    const now = Date.now();
+    // Cegah duplikasi notifikasi jika diterima via SSE dan fetch sekaligus
+    if (tapSignature === lastProcessedTapId && now - lastProcessedTime < 1000) {
+      return;
+    }
+    lastProcessedTapId = tapSignature;
+    lastProcessedTime = now;
+
+    // Kirim hasil tap ke tab TV LED via BroadcastChannel
+    channel.postMessage({
+      type: "tap_result",
+      uid: uid,
+      data: result,
+    });
+
+    // Tampilkan toast notifikasi di admin
+    const badgeType =
+      result.hasil === "berhasil" || result.hasil === "pulang"
+        ? "success"
+        : result.hasil === "denda"
+        ? "danger"
+        : result.hasil === "duplikat"
+        ? "warning"
+        : "error";
+    const infoNama = result.nama ? `[${result.nama}] ` : "";
+    showAdminToast(`${infoNama}${result.pesan}`, badgeType);
+
+    // Update feed di dashboard jika ada
+    addDashboardFeed(result, uid);
+  }
+
+  function initSSE() {
+    if (typeof EventSource === "undefined") return;
+    try {
+      const eventSource = new EventSource("/api/stream");
+      eventSource.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === "tap_result" && payload.data) {
+            handleTapResult(payload.data, payload.data.uid || "");
+          }
+        } catch (e) {
+          // Abaikan kesalahan parsing JSON keepalive
+        }
+      };
+      eventSource.onerror = () => {
+        // Browser akan otomatis mencoba reconnect
+      };
+    } catch (err) {
+      console.warn("EventSource stream gagal diinisialisasi:", err);
+    }
+  }
+  initSSE();
+
   async function sendTap(uid) {
     try {
       const response = await fetch("/api/tap", {
@@ -85,23 +145,7 @@
         body: JSON.stringify({ uid }),
       });
       const result = await response.json();
-
-      // Kirim hasil tap ke tab TV LED via BroadcastChannel
-      channel.postMessage({
-        type: "tap_result",
-        uid: uid,
-        data: result,
-      });
-
-      // Tampilkan toast notifikasi di admin
-      const badgeType = result.hasil === "berhasil" || result.hasil === "pulang" ? "success" :
-        result.hasil === "denda" ? "danger" :
-          result.hasil === "duplikat" ? "warning" : "error";
-      const infoNama = result.nama ? `[${result.nama}] ` : "";
-      showAdminToast(`${infoNama}${result.pesan}`, badgeType);
-
-      // Update feed di dashboard jika ada
-      addDashboardFeed(result, uid);
+      handleTapResult(result, uid);
     } catch (err) {
       showAdminToast("Gagal memproses tap kartu. Periksa koneksi aplikasi.", "error");
     }

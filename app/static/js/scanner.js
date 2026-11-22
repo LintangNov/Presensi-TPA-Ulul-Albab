@@ -119,6 +119,25 @@
     }
   };
 
+  // Terima event langsung dari Server-Sent Events (SSE) untuk tap dari perangkat lain (HP)
+  if (typeof EventSource !== "undefined") {
+    try {
+      const eventSource = new EventSource("/api/stream");
+      eventSource.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === "tap_result" && payload.data) {
+            showTapOnTV(payload.data, payload.data.uid || "");
+          }
+        } catch (e) {
+          // Abaikan kesalahan parsing keepalive
+        }
+      };
+    } catch (err) {
+      console.warn("SSE di scanner gagal:", err);
+    }
+  }
+
   // Focus Loss Guard: Deteksi apakah jendela scanner aktif
   const focusWarning = document.querySelector("#tv-focus-warning");
   const activateBtn = document.querySelector("#btn-activate-scanner");

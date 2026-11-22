@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title or "Simulator RFID" }} — Absensi TPA</title>
+  <style>
+    :root {
+      --bg: #f4fbf9;
+      --surface: #ffffff;
+      --primary: #1976d2;
+      --primary-hover: #1565c0;
+      --primary-soft: #e3f2fd;
+      --text: #212529;
+      --text-muted: #5a6578;
+      --border: #d0d7de;
+      --success: #2e7d32;
+      --success-bg: #e8f5e9;
+      --warning: #ed6c02;
+      --warning-bg: #fff4e5;
+      --danger: #d32f2f;
+      --danger-bg: #ffebee;
+      --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      --card-active: 0 1px 2px rgba(0, 0, 0, 0.12);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Nav */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 1rem;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+      /* Padding bawah ekstra agar FAB tidak menutupi kartu terbawah */
+      padding-bottom: 100px;
+    }
+
+    /* Banner Feedback Tap */
+    #tap-banner {
+      display: none;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      font-weight: 500;
+      animation: fadeIn 0.2s ease;
+    }
+
+    #tap-banner.show {
+      display: block;
+    }
+
+    #tap-banner.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #c8e6c9;
+    }
+
+    #tap-banner.warning {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid #ffe0b2;
+    }
+
+    #tap-banner.danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #ffcdd2;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Subheader & Search */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+      gap: 0.5rem;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .card-count {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: #e9ecef;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+    }
+
+    /* Grid Layout */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 340px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Kartu RFID Item */
+    .rfid-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 115px;
+      box-shadow: var(--card-shadow);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.1s ease;
+      user-select: none;
+    }
+
+    .rfid-card:active {
+      transform: scale(0.96);
+      box-shadow: var(--card-active);
+      border-color: var(--primary);
+    }
+
+    .rfid-card.tapping {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.2rem;
+    }
+
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      min-height: 32px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-icon:active {
+      background: #e9ecef;
+      color: var(--text);
+    }
+
+    .btn-icon.delete:active {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.25;
+      margin-bottom: 0.35rem;
+    }
+
+    .card-uid {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: #f0f4f9;
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      display: inline-block;
+      width: fit-content;
+      word-break: break-all;
+    }
+
+    .card-footer {
+      margin-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .tap-hint {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    .empty-state p {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* Floating Action Button (FAB) */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 4px 14px rgba(25, 118, 210, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 50;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .fab:active {
+      transform: scale(0.92);
+      background: var(--primary-hover);
+    }
+
+    .fab svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    /* Modal Dialog */
+    dialog {
+      margin: auto;
+      border: none;
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 90%;
+      max-width: 400px;
+      background: var(--surface);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 1.1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem 0.85rem;
+      font-size: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      background: #fafafa;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .input-helper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.35rem;
+    }
+
+    .helper-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .btn-text {
+      font-size: 0.78rem;
+      color: var(--primary);
+      background: none;
+      border: none;
+      padding: 0.2rem 0.4rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .btn {
+      padding: 0.75rem 1rem;
+      min-height: 44px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary {
+      background: #e9ecef;
+      color: var(--text);
+    }
+
+    .btn-secondary:active {
+      background: #dde2e6;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:active {
+      background: var(--primary-hover);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="20" height="14" x="2" y="5" rx="2"/>
+          <line x1="2" x2="22" y1="10" y2="10"/>
+        </svg>
+        Simulator RFID
+      </h1>
+      <p>Tap kartu langsung ke sistem absensi</p>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      Online
+    </div>
+  </header>
+
+  <main>
+    <!-- Banner Notifikasi Hasil Tap -->
+    <div id="tap-banner" role="status" aria-live="polite"></div>
+
+    <div class="section-header">
+      <span class="section-title">Daftar Kartu</span>
+      <span id="card-count" class="card-count">0 kartu</span>
+    </div>
+
+    <!-- Grid Kartu -->
+    <div id="card-grid" class="card-grid"></div>
+
+    <!-- Tampilan Kosong -->
+    <div id="empty-state" class="empty-state" style="display: none;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted); margin-bottom: 0.5rem;">
+        <rect width="20" height="14" x="2" y="5" rx="2"/>
+        <line x1="2" x2="22" y1="10" y2="10"/>
+      </svg>
+      <p>Belum ada kartu tersimpan.<br>Tekan tombol <strong>+</strong> di pojok kanan bawah untuk menambah kartu.</p>
+    </div>
+  </main>
+
+  <!-- Floating Action Button (+) -->
+  <button id="btn-add-card" class="fab" aria-label="Tambah Kartu Baru" title="Tambah Kartu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
+  <!-- Modal Form Tambah / Edit Kartu -->
+  <dialog id="card-dialog">
+    <div class="modal-header">
+      <h2 id="modal-title">Tambah Kartu Baru</h2>
+      <button type="button" id="btn-close-dialog" class="btn-icon" aria-label="Tutup">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="card-form" method="dialog">
+      <input type="hidden" id="card-edit-index" value="-1">
+
+      <div class="form-group">
+        <label for="card-label">Nomor / Nama Kartu</label>
+        <input type="text" id="card-label" placeholder="Contoh: Kartu Uji 01 atau Ahmad" required autocomplete="off">
+        <div class="input-helper-row">
+          <span class="helper-text">Label pengenal kartu untuk pengujian</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="card-uid">ID RFID (UID)</label>
+        <input type="text" id="card-uid" placeholder="Contoh: CARD-01 atau 0012345678" required autocomplete="off">
+        <div class="input-helper-row">
+          <span class="helper-text">UID yang dikirim reader RFID</span>
+          <button type="button" id="btn-random-uid" class="btn-text">Acak UID</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel" class="btn btn-secondary">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "rfid_simulator_cards";
+    const DEFAULT_CARDS = [
+      { label: "Kartu Uji Paket A", uid: "CARD-01" },
+      { label: "Kartu Uji Paket B", uid: "CARD-02" },
+      { label: "Kartu Belum Terdaftar", uid: "CARD-99" }
+    ];
+
+    let cards = [];
+    let bannerTimer = null;
+
+    // Load kartu dari LocalStorage
+    function loadCards() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          cards = JSON.parse(raw);
+        } else {
+          cards = [...DEFAULT_CARDS];
+          saveCards();
+        }
+      } catch (e) {
+        cards = [...DEFAULT_CARDS];
+      }
+      renderCards();
+    }
+
+    function saveCards() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      } catch (e) {
+        console.error("Gagal menyimpan ke localStorage:", e);
+      }
+    }
+
+    // Render daftar kartu ke grid
+    function renderCards() {
+      const grid = document.getElementById("card-grid");
+      const emptyState = document.getElementById("empty-state");
+      const countEl = document.getElementById("card-count");
+
+      countEl.textContent = `${cards.length} kartu`;
+
+      if (cards.length === 0) {
+        grid.innerHTML = "";
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+      grid.innerHTML = cards.map((card, index) => `
+        <div class="rfid-card" data-index="${index}" data-uid="${card.uid}" role="button" tabindex="0">
+          <div class="card-top">
+            <div class="card-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 9a10 10 0 0 1 20 0"/>
+                <path d="M5 12a6 6 0 0 1 14 0"/>
+                <path d="M8 15a2 2 0 0 1 8 0"/>
+                <circle cx="12" cy="18" r="1"/>
+              </svg>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn-icon edit" data-action="edit" data-index="${index}" aria-label="Edit Kartu" title="Edit Kartu">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+              </button>
+              <button type="button" class="btn-icon delete" data-action="delete" data-index="${index}" aria-label="Hapus Kartu" title="Hapus Kartu">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"/>
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <div class="card-title">${escapeHtml(card.label)}</div>
+            <div class="card-uid">${escapeHtml(card.uid)}</div>
+          </div>
+          <div class="card-footer">
+            <span class="tap-hint">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Tap ke reader
+            </span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    // Tampilkan Feedback Banner di atas
+    function showBanner(message, type = "success") {
+      const banner = document.getElementById("tap-banner");
+      banner.textContent = message;
+      banner.className = `show ${type}`;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        banner.className = "";
+      }, 4000);
+    }
+
+    // Kirim Tap Kartu ke Backend
+    async function simulateTap(uid, cardElement) {
+      if (cardElement) {
+        cardElement.classList.add("tapping");
+        setTimeout(() => cardElement.classList.remove("tapping"), 300);
+      }
+
+      // Haptic feedback ringan jika didukung browser HP
+      if (navigator.vibrate) {
+        navigator.vibrate(40);
+      }
+
+      try {
+        const response = await fetch("/api/sim/tap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uid: uid })
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+          showBanner(result.detail || "Gagal memproses tap kartu.", "danger");
+          return;
+        }
+
+        const hasil = result.hasil;
+        let type = "success";
+        let prefix = "Absen Berhasil";
+
+        if (hasil === "pulang") {
+          prefix = "Absen Pulang";
+        } else if (hasil === "denda") {
+          prefix = `Denda Keterlambatan (${result.denda_menit || 0} mnt)`;
+          type = "danger";
+        } else if (hasil === "duplikat") {
+          prefix = "Sudah Absen Hari Ini";
+          type = "warning";
+        } else if (hasil === "tidak_dikenal") {
+          prefix = "Kartu Belum Terdaftar";
+          type = "warning";
+        } else if (hasil === "tidak_aktif") {
+          prefix = "Anak Nonaktif";
+          type = "warning";
+        }
+
+        const namaInfo = result.nama ? `[${result.nama}] ` : "";
+        showBanner(`${prefix}: ${namaInfo}${result.pesan || ''}`, type);
+      } catch (err) {
+        showBanner("Gagal terhubung ke server. Periksa jaringan Wi-Fi.", "danger");
+      }
+    }
+
+    // Event Delegation pada Grid Kartu
+    document.getElementById("card-grid").addEventListener("click", (e) => {
+      const actionBtn = e.target.closest("button[data-action]");
+      if (actionBtn) {
+        e.stopPropagation();
+        const action = actionBtn.dataset.action;
+        const index = parseInt(actionBtn.dataset.index, 10);
+        if (action === "edit") {
+          openEditModal(index);
+        } else if (action === "delete") {
+          deleteCard(index);
+        }
+        return;
+      }
+
+      const card = e.target.closest(".rfid-card");
+      if (card) {
+        const uid = card.dataset.uid;
+        simulateTap(uid, card);
+      }
+    });
+
+    // Modal Form Management
+    const dialog = document.getElementById("card-dialog");
+    const form = document.getElementById("card-form");
+    const modalTitle = document.getElementById("modal-title");
+    const editIndexInput = document.getElementById("card-edit-index");
+    const labelInput = document.getElementById("card-label");
+    const uidInput = document.getElementById("card-uid");
+
+    function openAddModal() {
+      modalTitle.textContent = "Tambah Kartu Baru";
+      editIndexInput.value = "-1";
+      labelInput.value = "";
+      uidInput.value = "";
+      dialog.showModal();
+      labelInput.focus();
+    }
+
+    function openEditModal(index) {
+      const card = cards[index];
+      if (!card) return;
+      modalTitle.textContent = "Edit Kartu";
+      editIndexInput.value = index;
+      labelInput.value = card.label;
+      uidInput.value = card.uid;
+      dialog.showModal();
+      labelInput.focus();
+    }
+
+    function deleteCard(index) {
+      const card = cards[index];
+      if (!card) return;
+      if (confirm(`Hapus kartu "${card.label}" (${card.uid})?`)) {
+        cards.splice(index, 1);
+        saveCards();
+        renderCards();
+        showBanner(`Kartu "${card.label}" telah dihapus.`, "warning");
+      }
+    }
+
+    document.getElementById("btn-add-card").addEventListener("click", openAddModal);
+    document.getElementById("btn-close-dialog").addEventListener("click", () => dialog.close());
+    document.getElementById("btn-cancel").addEventListener("click", () => dialog.close());
+
+    // Generator Acak UID untuk testing cepat
+    document.getElementById("btn-random-uid").addEventListener("click", () => {
+      const randNum = Math.floor(10000000 + Math.random() * 90000000);
+      uidInput.value = `CARD-${randNum}`;
+    });
+
+    // Submit Form (Tambah / Edit)
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const label = labelInput.value.trim();
+      const uid = uidInput.value.trim().toUpperCase();
+      const editIndex = parseInt(editIndexInput.value, 10);
+
+      if (!label || !uid) return;
+
+      if (editIndex >= 0 && editIndex < cards.length) {
+        cards[editIndex] = { label, uid };
+        showBanner(`Kartu "${label}" berhasil diperbarui.`, "success");
+      } else {
+        cards.push({ label, uid });
+        showBanner(`Kartu "${label}" berhasil ditambahkan.`, "success");
+      }
+
+      saveCards();
+      renderCards();
+      dialog.close();
+    });
+
+    // Inisialisasi awal
+    loadCards();
+  </script>
+</body>
+</html>

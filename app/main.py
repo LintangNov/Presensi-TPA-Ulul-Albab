@@ -6,13 +6,13 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from app.services.attendance import AttendanceService
-from app.services import scanner_simulator
+from app.services.event_stream import event_broadcaster
 from app.routers.admin import router as admin_router, verify_csrf
 from app.db import connect, get_setting
 from app.runtime import (
@@ -77,8 +77,6 @@ templates.env.filters["terlambat_menit"] = terlambat_menit
 app.mount("/static", StaticFiles(directory=str(RESOURCE_DIR / "app" / "static")), name="static")
 attendance = AttendanceService(DB_PATH)
 app.state.templates = templates
-app.state.simulator_enabled = scanner_simulator.is_simulation_enabled()
-scanner_simulator.log_simulation_status()
 app.include_router(admin_router)
 app.state.backup_task = None
 
@@ -134,7 +132,52 @@ async def tap(payload: TapRequest, request: Request) -> JSONResponse:
         payload.age_ms,
     )
     logger.info("Tap %s dari %s", result["hasil"], client_address(request))
+    event_broadcaster.broadcast("tap_result", result)
     return JSONResponse(result)
+
+
+class SimTapRequest(BaseModel):
+    uid: str
+
+
+@app.get("/sim", response_class=HTMLResponse)
+async def simulator_page(request: Request) -> HTMLResponse:
+    host = request.headers.get("host") or "127.0.0.1:8000"
+    return templates.TemplateResponse(
+        request=request,
+        name="simulator_mobile.html",
+        context={"title": "Simulator RFID", "host": host},
+    )
+
+
+@app.post("/api/sim/tap")
+async def sim_tap(payload: SimTapRequest, request: Request) -> JSONResponse:
+    clean_uid = payload.uid.strip().upper()
+    if not clean_uid:
+        raise HTTPException(400, "UID kartu tidak boleh kosong.")
+    result = attendance.tap(clean_uid, client_id="mobile_simulator")
+    logger.info("Tap simulator %s (%s) dari %s", result["hasil"], clean_uid, client_address(request))
+    event_broadcaster.broadcast("tap_result", result)
+    return JSONResponse(result)
+
+
+@app.get("/api/stream")
+async def event_stream(request: Request) -> StreamingResponse:
+    async def stream():
+        async for message in event_broadcaster.subscribe():
+            if await request.is_disconnected():
+                break
+            yield message
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.exception_handler(403)
