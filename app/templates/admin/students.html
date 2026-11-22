@@ -128,29 +128,43 @@
     font-size: 0.8rem;
   }
 
-  /* Tombol Hapus pada slot kartu: hanya tampil jika kartu terdaftar */
+  /* Tombol Hapus pada slot kartu: kontras tinggi & unslop craft */
   #register-dialog .btn-slot-delete {
     margin: 0;
-    padding: 0.15rem 0.5rem;
-    font-size: 0.72rem;
-    font-weight: 500;
-    line-height: 1.2;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
     height: auto;
-    min-height: auto;
+    min-height: 26px;
     width: auto;
-    border-radius: 4px;
-    border: 1px solid #fecaca;
-    background: #fef2f2;
-    color: #b91c1c;
+    border-radius: 6px;
+    border: 1px solid #fca5a5 !important;
+    background: #fef2f2 !important;
+    color: #991b1b !important;
     cursor: pointer;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    gap: 0.25rem;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
   #register-dialog .btn-slot-delete:hover {
-    background: #fee2e2;
-    color: #991b1b;
+    background: #fee2e2 !important;
+    border-color: #ef4444 !important;
+    color: #7f1d1d !important;
+  }
+
+  #register-dialog .btn-slot-delete:active {
+    background: #fecaca !important;
+    border-color: #dc2626 !important;
+    color: #7f1d1d !important;
+  }
+
+  #register-dialog .btn-slot-delete:focus-visible {
+    outline: 2px solid #ef4444 !important;
+    outline-offset: 1px !important;
   }
 
   /* Opsi 1: Kelompok Input RFID scan langsung */
@@ -414,7 +428,10 @@
           <input type="radio" name="card_slot" value="1" checked style="display: none !important;">
           <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 0.25rem;">
             <strong class="slot-title">Kartu 1</strong>
-            <button type="button" id="btn-del-card1" class="btn-slot-delete" style="display: none;">Hapus</button>
+            <button type="button" id="btn-del-card1" class="btn-slot-delete" style="display: none;" title="Hapus Kartu 1">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              Hapus
+            </button>
           </div>
           <div id="slot1-status" class="slot-status">
             <span class="slot-empty-text">Belum terdaftar</span>
@@ -425,7 +442,10 @@
           <input type="radio" name="card_slot" value="2" style="display: none !important;">
           <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 0.25rem;">
             <strong class="slot-title">Kartu 2</strong>
-            <button type="button" id="btn-del-card2" class="btn-slot-delete" style="display: none;">Hapus</button>
+            <button type="button" id="btn-del-card2" class="btn-slot-delete" style="display: none;" title="Hapus Kartu 2">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              Hapus
+            </button>
           </div>
           <div id="slot2-status" class="slot-status">
             <span class="slot-empty-text">Belum terdaftar</span>

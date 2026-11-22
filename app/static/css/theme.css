@@ -531,6 +531,21 @@ button.danger:hover,
   border-color: #fca5a5;
 }
 
+button.btn-slot-delete,
+.btn-slot-delete {
+  background: #fef2f2 !important;
+  border: 1px solid #fca5a5 !important;
+  color: #991b1b !important;
+  box-shadow: none !important;
+}
+
+button.btn-slot-delete:hover,
+.btn-slot-delete:hover {
+  background: #fee2e2 !important;
+  border-color: #ef4444 !important;
+  color: #7f1d1d !important;
+}
+
 article,
 .card,
 dialog,
