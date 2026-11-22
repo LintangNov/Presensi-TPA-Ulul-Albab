@@ -16,6 +16,12 @@
   let buffer = "";
   let bufferTimer = null;
 
+  // Helper Title Case
+  function toTitleCase(str) {
+    if (!str) return "";
+    return str.toString().toLowerCase().split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
+
   // Real-time Clock
   function updateClock() {
     const now = new Date();
@@ -80,11 +86,11 @@
     badgeEl.className = `tv-active-badge ${badgeClass}`;
     badgeEl.textContent = badgeLabel;
 
-    nameEl.textContent = result.nama || `Kartu: ${uid || "-"}`;
+    nameEl.textContent = toTitleCase(result.nama) || `Kartu: ${uid || "-"}`;
     const noText = result.nomor_urut ? `No. Absen: #${result.nomor_urut}` : "No. Absen: -";
     const cardInfo = result.card_label ? ` • ${result.card_label}` : "";
     noEl.textContent = `${noText}${cardInfo}`;
-    paketEl.textContent = result.paket_label || (result.paket ? `Paket ${result.paket}` : "Paket TPA");
+    paketEl.textContent = result.paket_label || (result.paket ? `Paket ${result.paket}` : "Paket Daycare");
     timeEl.textContent = `Pukul: ${result.waktu || new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
     msgEl.textContent = result.pesan || "";
 
@@ -97,12 +103,12 @@
 
     // Tampilkan Active View
     idleView.style.display = "none";
-    activeView.style.display = "block";
+    activeView.style.display = "flex";
 
     clearTimeout(revertTimer);
     revertTimer = setTimeout(() => {
       activeView.style.display = "none";
-      idleView.style.display = "block";
+      idleView.style.display = "flex";
     }, 5500);
 
     // Tambah ke riwayat list
@@ -111,26 +117,28 @@
 
   function addToHistory(result, uid, badgeLabel, badgeClass) {
     const item = document.createElement("li");
-    item.className = "tv-history-item";
-    const nama = result.nama || uid;
+    item.className = "history-item";
+    const formattedNama = toTitleCase(result.nama || uid);
     const no = result.nomor_urut ? `#${result.nomor_urut}` : "-";
     const waktu = result.waktu || new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-    const paket = result.paket ? `(Paket ${result.paket})` : "";
+    const paket = result.paket ? `Paket ${result.paket}` : "Daycare";
 
     item.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="font-weight: 700;">${waktu}</span>
-        <span style="background: var(--primary-soft); padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.85rem;">${no}</span>
-        <strong>${nama}</strong>
-        <span style="color: var(--text-muted); font-size: 0.85rem;">${paket}</span>
+      <div class="child-info">
+        <div class="avatar-pill">${no}</div>
+        <div class="child-meta">
+          <h3>${formattedNama}</h3>
+          <p>${paket}</p>
+        </div>
       </div>
-      <div>
-        <span class="badge ${badgeClass}" style="font-size: 0.8rem; padding: 0.25rem 0.65rem;">${badgeLabel}</span>
+      <div class="row-right">
+        <span class="row-time">${waktu}</span>
+        <span class="status-badge ${badgeClass}">${badgeLabel}</span>
       </div>
     `;
 
     historyList.prepend(item);
-    while (historyList.children.length > 8) {
+    while (historyList.children.length > 7) {
       historyList.lastElementChild.remove();
     }
   }

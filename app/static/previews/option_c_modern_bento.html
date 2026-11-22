@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opsi C: Modern Bento Grid TV Display - Daycare Presensi</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <style>
+    :root {
+      --bento-bg: #f1f5f9;
+      --bento-card: #ffffff;
+      --bento-border: #e2e8f0;
+      --bento-text: #0f172a;
+      --bento-muted: #64748b;
+      --bento-blue: #2563eb;
+      --bento-emerald: #059669;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bento-bg);
+      color: var(--bento-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 2rem;
+    }
+
+    /* Bento Grid Layout */
+    .bento-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      grid-template-rows: auto auto 1fr;
+      gap: 1.25rem;
+      max-width: 1800px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .bento-card {
+      background: var(--bento-card);
+      border: 1px solid var(--bento-border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.03), 0 2px 4px -2px rgba(15, 23, 42, 0.02);
+    }
+
+    /* Tile 1: Hero Scanner (Left Column - Spans All Rows) */
+    .tile-hero {
+      grid-row: 1 / span 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      padding: 3rem 2.5rem;
+    }
+    .tile-hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+    .system-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .system-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .hero-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+    }
+    .nfc-tap-target {
+      width: 110px;
+      height: 110px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 2px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bento-blue);
+      margin-bottom: 1.5rem;
+    }
+    .hero-center h2 {
+      font-size: clamp(2rem, 3vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+    .hero-center p {
+      color: var(--bento-muted);
+      font-size: 1.2rem;
+      line-height: 1.5;
+      max-width: 480px;
+    }
+
+    /* Tile 2: Digital Clock (Right Column Top) */
+    .tile-clock {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 1.75rem;
+    }
+    .clock-left h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--bento-muted);
+    }
+    .clock-left p {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--bento-text);
+      margin-top: 0.2rem;
+    }
+    .clock-right {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: #f8fafc;
+      padding: 0.5rem 1.25rem;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      letter-spacing: 0.05em;
+    }
+
+    /* Tile 3: Jadwal Toleransi (Right Column Middle) */
+    .tile-schedule {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      padding: 1.25rem 1.75rem;
+      background: #f8fafc;
+    }
+    .sched-box {
+      border-left: 3px solid #cbd5e1;
+      padding-left: 0.75rem;
+    }
+    .sched-box:first-child { border-left-color: #2563eb; }
+    .sched-box:nth-child(2) { border-left-color: #0d9488; }
+    .sched-box:nth-child(3) { border-left-color: #f59e0b; }
+    .sched-title {
+      font-size: 0.8rem;
+      color: var(--bento-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .sched-val {
+      font-family: ui-monospace, monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--bento-text);
+      margin-top: 0.2rem;
+    }
+
+    /* Tile 4: Live Activity Feed (Right Column Bottom) */
+    .tile-feed {
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1.75rem;
+      overflow: hidden;
+    }
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--bento-border);
+    }
+    .feed-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .feed-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .feed-list::-webkit-scrollbar { display: none; }
+
+    .feed-item {
+      display: grid;
+      grid-template-columns: 80px 45px 1fr auto;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+    .feed-time {
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+      color: #475569;
+      font-size: 0.95rem;
+    }
+    .feed-no {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 0.2rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .feed-name-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .feed-name {
+      font-weight: 700;
+      color: var(--bento-text);
+      font-size: 1.05rem;
+    }
+    .feed-paket {
+      color: var(--bento-muted);
+      font-size: 0.85rem;
+    }
+    .feed-tag {
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-green { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .tag-blue { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+    .tag-amber { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  </style>
+</head>
+<body>
+  <div class="bento-container">
+    <!-- Tile 1: Hero RFID Scanner -->
+    <div class="bento-card tile-hero">
+      <div class="tile-hero-header">
+        <span class="system-pill">
+          <span class="system-dot"></span>
+          Kiosk Reader Aktif
+        </span>
+        <span style="color: var(--bento-muted); font-size: 0.95rem; font-weight: 500;">
+          Display Presensi Daycare
+        </span>
+      </div>
+
+      <div class="hero-center">
+        <div class="nfc-tap-target">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            <path d="M4 2v2"/>
+            <path d="M20 2v2"/>
+          </svg>
+        </div>
+        <h2>Silakan Scan Kartu Anak</h2>
+        <p>
+          Tempelkan kartu RFID pada area sensor untuk mencatat waktu datang pagi atau waktu penjemputan anak.
+        </p>
+      </div>
+
+      <div style="color: var(--bento-muted); font-size: 0.9rem;">
+        Sistem terhubung secara otomatis ke database pengelola daycare
+      </div>
+    </div>
+
+    <!-- Tile 2: Jam Digital & Tanggal -->
+    <div class="bento-card tile-clock">
+      <div class="clock-left">
+        <h3>WAKTU OPERASIONAL</h3>
+        <p>Minggu, 22 November 2026</p>
+      </div>
+      <div class="clock-right">
+        14:02:18 WIB
+      </div>
+    </div>
+
+    <!-- Tile 3: Jadwal Operasional & Batas Toleransi -->
+    <div class="bento-card tile-schedule">
+      <div class="sched-box">
+        <div class="sched-title">Presensi Masuk</div>
+        <div class="sched-val">06:30 WIB</div>
+      </div>
+      <div class="sched-box">
+        <div class="sched-title">Half Day (Maks)</div>
+        <div class="sched-val">13:15 WIB</div>
+      </div>
+      <div class="sched-box">
+        <div class="sched-title">Full Day (Maks)</div>
+        <div class="sched-val">16:15 WIB</div>
+      </div>
+    </div>
+
+    <!-- Tile 4: Live Activity Feed -->
+    <div class="bento-card tile-feed">
+      <div class="feed-header">
+        <h3>Riwayat Tap Terkini</h3>
+        <span style="font-size: 0.85rem; color: #166534; font-weight: 700; background: #dcfce7; padding: 0.2rem 0.6rem; border-radius: 6px;">
+          Live Update
+        </span>
+      </div>
+      <ul class="feed-list">
+        <li class="feed-item">
+          <span class="feed-time">12:49:26</span>
+          <span class="feed-no">#01</span>
+          <div class="feed-name-group">
+            <span class="feed-name">Jamal</span>
+            <span class="feed-paket">(Paket A)</span>
+          </div>
+          <span class="feed-tag tag-amber">Sudah Tercatat Hari Ini</span>
+        </li>
+        <li class="feed-item">
+          <span class="feed-time">12:03:36</span>
+          <span class="feed-no">#01</span>
+          <div class="feed-name-group">
+            <span class="feed-name">Jamal</span>
+            <span class="feed-paket">(Paket A)</span>
+          </div>
+          <span class="feed-tag tag-green">Absen Masuk</span>
+        </li>
+        <li class="feed-item">
+          <span class="feed-time">11:45:10</span>
+          <span class="feed-no">#04</span>
+          <div class="feed-name-group">
+            <span class="feed-name">Aisyah Putri</span>
+            <span class="feed-paket">(Paket B)</span>
+          </div>
+          <span class="feed-tag tag-green">Absen Masuk</span>
+        </li>
+        <li class="feed-item">
+          <span class="feed-time">11:15:02</span>
+          <span class="feed-no">#02</span>
+          <div class="feed-name-group">
+            <span class="feed-name">Kenzo Pratama</span>
+            <span class="feed-paket">(Paket A)</span>
+          </div>
+          <span class="feed-tag tag-blue">Dijemput Pulang</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

@@ -3,15 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} - Display TV LED</title>
+  <title>{{ title }} - Display TV Presensi Daycare</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='css/theme.css') }}">
   <style>
+    :root {
+      --warm-bg: #fbfaf8;
+      --warm-surface: #ffffff;
+      --warm-border: #ede8df;
+      --warm-text: #1c1917;
+      --warm-muted: #78716c;
+      --warm-teal: #0d9488;
+      --warm-teal-soft: #f0fdfa;
+      --warm-amber: #d97706;
+      --warm-amber-soft: #fffbeb;
+    }
+
     body.tv-display {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-body);
+      background: var(--warm-bg);
+      color: var(--warm-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       margin: 0;
       padding: 0;
       min-height: 100vh;
@@ -20,112 +32,201 @@
       box-sizing: border-box;
       overflow-x: hidden;
     }
+
+    /* TV Header */
     .tv-header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0.85rem 1.75rem;
+      background: var(--warm-surface);
+      border-bottom: 1px solid var(--warm-border);
+      padding: 1.15rem 2.5rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 1rem;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 1px 3px rgba(41, 37, 36, 0.04);
     }
-    .tv-brand {
+    .header-left {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.85rem;
     }
-    .tv-brand h1 {
+    .header-icon-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #16a34a;
+      flex-shrink: 0;
+    }
+    .header-title-box h1 {
+      font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+      font-weight: 700;
+      color: var(--warm-text);
+      line-height: 1.2;
       margin: 0;
-      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
-      font-weight: 600;
-      letter-spacing: normal;
-      color: var(--text);
     }
-    .tv-clock {
+    .header-title-box p {
+      font-size: clamp(0.8rem, 1.4vw, 0.9rem);
+      color: var(--warm-muted);
+      margin: 0.15rem 0 0 0;
+    }
+    .header-clock {
       display: flex;
       align-items: center;
-      gap: 1rem;
-      font-size: clamp(0.9rem, 1.8vw, 1.25rem);
-      font-weight: 500;
-      color: var(--text);
+      gap: 1.25rem;
     }
-    .tv-time {
-      background: #f1f5f9;
-      padding: 0.35rem 0.85rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    .clock-date {
+      color: var(--warm-muted);
+      font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+      font-weight: 500;
+    }
+    .clock-pill {
+      background: #f5f5f4;
+      border: 1px solid #e7e5e4;
+      color: #292524;
+      padding: 0.45rem 1.15rem;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-variant-numeric: tabular-nums;
-      font-size: clamp(1rem, 2vw, 1.35rem);
-      font-weight: 600;
+      font-size: clamp(1.1rem, 2vw, 1.35rem);
+      font-weight: 700;
       letter-spacing: 0.02em;
     }
+
+    /* TV Main Grid */
     .tv-main {
       flex: 1;
-      padding: clamp(1rem, 2vw, 2rem);
+      padding: clamp(1.25rem, 2.5vw, 2.25rem);
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-      gap: clamp(1rem, 2vw, 2rem);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+      gap: clamp(1.25rem, 2.5vw, 2rem);
       box-sizing: border-box;
-      max-width: 1600px;
+      max-width: 1800px;
       margin: 0 auto;
       width: 100%;
     }
+
+    /* Left Card: Tap Area */
     .tv-card-main {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--warm-surface);
+      border: 1px solid var(--warm-border);
       border-radius: 20px;
-      padding: clamp(1.5rem, 3vw, 2.5rem);
+      padding: clamp(1.75rem, 3.5vw, 2.75rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(41, 37, 36, 0.04);
+      min-height: 480px;
+      position: relative;
+    }
+    .hero-tap-area {
+      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      box-shadow: var(--shadow-md);
-      min-height: 380px;
-      position: relative;
-      overflow: hidden;
+      padding: 1.5rem 0;
     }
-    .tv-card-history {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: clamp(1rem, 2vw, 1.5rem);
+    .card-graphic-box {
+      width: 104px;
+      height: 104px;
+      background: #f0fdfa;
+      border: 2px dashed #99f6e4;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      color: var(--warm-teal);
+    }
+    .hero-title {
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      font-weight: 700;
+      color: var(--warm-text);
+      margin: 0 0 0.75rem 0;
+      letter-spacing: -0.01em;
+    }
+    .hero-desc {
+      color: var(--warm-muted);
+      font-size: clamp(1rem, 1.6vw, 1.15rem);
+      line-height: 1.55;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* Schedule Cards */
+    .schedule-cards {
+      margin-top: 1.75rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      text-align: left;
+    }
+    .sched-card {
+      background: #fafaf9;
+      border: 1px solid #f5f5f4;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+    .sched-card.accent-teal {
+      background: #f0fdfa;
+      border-color: #ccfbf1;
+    }
+    .sched-card.accent-amber {
+      background: #fffbeb;
+      border-color: #fef3c7;
+    }
+    .sched-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--warm-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 0.25rem;
+    }
+    .sched-val {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+      font-weight: 700;
+      color: var(--warm-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Active View Card */
+    .tv-active-box {
+      width: 100%;
       display: flex;
       flex-direction: column;
-      box-shadow: var(--shadow-md);
-    }
-    .tv-history-title {
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--text);
-      margin: 0 0 1rem 0;
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.75rem;
+      justify-content: center;
+      flex: 1;
+      padding: 1.5rem 0;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .tv-active-badge {
       display: inline-block;
       padding: 0.45rem 1.25rem;
       border-radius: 999px;
       font-size: clamp(0.95rem, 1.8vw, 1.2rem);
-      font-weight: 600;
-      letter-spacing: normal;
+      font-weight: 700;
       margin-bottom: 1rem;
     }
     .tv-active-name {
-      font-size: clamp(2rem, 5vw, 3.4rem);
-      font-weight: 600;
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      font-weight: 700;
       line-height: 1.2;
       margin: 0.25rem 0 0.75rem 0;
-      color: var(--text);
-      text-shadow: none;
-      letter-spacing: normal;
+      color: var(--warm-text);
+      letter-spacing: -0.01em;
     }
     .tv-active-meta {
       display: flex;
@@ -136,103 +237,181 @@
       margin-bottom: 1rem;
     }
     .tv-meta-pill {
-      background: var(--neutral-bg, #f1f5f9);
-      border: 1px solid var(--border);
-      color: var(--text);
+      background: #f5f5f4;
+      border: 1px solid #e7e5e4;
+      color: var(--warm-text);
       padding: 0.4rem 1rem;
       border-radius: 8px;
       font-size: clamp(0.9rem, 1.5vw, 1.1rem);
-      font-weight: 500;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
     .tv-denda-alert {
-      background: var(--danger-bg);
-      border: 1px solid var(--danger-border);
-      color: var(--danger-text);
-      border-radius: 8px;
+      background: #fff1f2;
+      border: 1px solid #fecaca;
+      color: #9f1239;
+      border-radius: 10px;
       padding: 0.85rem 1.5rem;
       margin-top: 1rem;
-      font-size: clamp(1rem, 2vw, 1.25rem);
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
       font-weight: 600;
-      animation: alert-appear 0.25s ease-out;
     }
-    @keyframes alert-appear {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+
+    /* Right Card: Riwayat Activity */
+    .tv-card-history {
+      background: var(--warm-surface);
+      border: 1px solid var(--warm-border);
+      border-radius: 20px;
+      padding: clamp(1.5rem, 2.5vw, 2rem);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 20px rgba(41, 37, 36, 0.04);
+      min-height: 480px;
     }
-    .tv-idle-icon {
-      font-size: clamp(3rem, 7vw, 5rem);
-      margin-bottom: 1rem;
-      color: var(--text);
-      animation: float 2.5s ease-in-out infinite;
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--warm-border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.25rem;
     }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
+    .history-title {
+      font-size: clamp(1.15rem, 2vw, 1.35rem);
+      font-weight: 700;
+      color: var(--warm-text);
+      margin: 0;
     }
+    .live-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: var(--warm-teal);
+      font-weight: 600;
+      background: #f0fdfa;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid #ccfbf1;
+    }
+    .status-dot-green {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #14b8a6;
+    }
+
+    /* History List & Items (Option B) */
     .tv-history-list {
       list-style: none;
       padding: 0;
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.65rem;
+      gap: 0.75rem;
       overflow-y: auto;
-      max-height: 480px;
+      max-height: 520px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    .tv-history-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
+    .tv-history-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .history-item {
+      background: #ffffff;
+      border: 1px solid #f5f5f4;
       border-radius: 12px;
-      padding: 0.75rem 1rem;
+      padding: 0.85rem 1.15rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      box-shadow: 0 1px 3px rgba(41, 37, 36, 0.03);
       gap: 0.75rem;
-      font-size: clamp(0.85rem, 1.4vw, 1rem);
-      color: var(--text);
     }
-    .tv-badge-masuk { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
-    .tv-badge-pulang { background: var(--info-bg); border-color: var(--info-border); color: var(--info-text); }
-    .tv-badge-denda { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
-    .tv-badge-duplikat { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning-text); }
-    .tv-badge-error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
-
-    .live-update-badge {
-      display: inline-flex;
+    .child-info {
+      display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.85rem;
+      overflow: hidden;
+    }
+    .avatar-pill {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #f5f5f4;
+      color: #57534e;
+      font-weight: 700;
       font-size: 0.85rem;
-      color: var(--text-secondary);
-      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid #e7e5e4;
     }
-    .pulse-dot {
-      position: relative;
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10b981;
+    .child-meta h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--warm-text);
+      line-height: 1.2;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .pulse-dot::after {
-      content: "";
-      position: absolute;
-      inset: -3px;
-      border-radius: 50%;
-      border: 2px solid #10b981;
-      opacity: 0.75;
-      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    .child-meta p {
+      font-size: 0.8rem;
+      color: var(--warm-muted);
+      margin: 0.15rem 0 0 0;
     }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.8); opacity: 0.8; }
-      70%, 100% { transform: scale(2.2); opacity: 0; }
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-shrink: 0;
+    }
+    .row-time {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-weight: 600;
+      color: #78716c;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Overlay Peringatan Fokus Scanner Tidak Aktif */
+    /* Badges (High Contrast WCAG AA) */
+    .status-badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tv-badge-masuk, .tag-masuk {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .tv-badge-pulang, .tag-pulang {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+    }
+    .tv-badge-duplikat, .tag-warning {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .tv-badge-denda, .tv-badge-error, .tag-danger {
+      background: #fff1f2;
+      color: #9f1239;
+      border: 1px solid #fecaca;
+    }
+
+    /* Focus Warning Guard */
     .tv-focus-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(43, 42, 38, 0.65);
+      background: rgba(41, 37, 36, 0.65);
       backdrop-filter: blur(4px);
       z-index: 1000;
       display: flex;
@@ -241,9 +420,9 @@
       padding: 1.5rem;
     }
     .tv-focus-modal {
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: var(--radius-lg, 16px);
+      background: var(--warm-surface);
+      border: 2px solid var(--warm-border);
+      border-radius: 16px;
       padding: clamp(1.5rem, 4vw, 2.5rem);
       max-width: 520px;
       width: 100%;
@@ -259,47 +438,80 @@
       padding: 0.8rem 1.8rem;
       font-size: 1.1rem;
       font-weight: 600;
-      border-radius: var(--radius-sm, 8px);
-      background: var(--primary);
-      color: var(--primary-contrast, #ffffff);
-      border: 1px solid var(--primary);
+      border-radius: 10px;
+      background: var(--warm-teal);
+      color: #ffffff;
+      border: 1px solid var(--warm-teal);
       cursor: pointer;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.06);
-      transition: background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+      transition: background 0.15s ease;
     }
     .btn-focus-activate:hover {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
+      background: #0f766e;
     }
   </style>
 </head>
 <body class="tv-display">
+  <!-- Header: Bersih & Ramah Tanpa Embel-Embel Institusi -->
   <header class="tv-header">
-    <div class="tv-clock">
-      <span id="tv-date" style="color: var(--text-muted);">Kamis, 8 Oktober 2026</span>
-      <span id="tv-time" class="tv-time">--:--:-- WIB</span>
+    <div class="header-left">
+      <div class="header-icon-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="header-title-box">
+        <h1>Presensi & Kepulangan Anak</h1>
+        <p>Layar Monitoring Daycare</p>
+      </div>
+    </div>
+    <div class="header-clock">
+      <span id="tv-date" class="clock-date">Minggu, 22 November 2026</span>
+      <span id="tv-time" class="clock-pill">--:--:-- WIB</span>
     </div>
   </header>
 
+  <!-- Konten Utama: 2 Kolom Seimbang -->
   <main class="tv-main">
-    <!-- Panel Kiri / Atas: Kartu Tap Terkini -->
+    <!-- Panel Kiri: Tap Kartu Daycare -->
     <div class="tv-card-main" id="tv-main-card">
-      <div id="tv-idle-view">
-        <div class="tv-idle-icon">🎴</div>
-        <h2 style="font-size: clamp(1.5rem, 3.5vw, 2.3rem); margin: 0 0 0.75rem 0; font-weight: 800;">
-          Silakan Tap Kartu
-        </h2>
-        <p style="color: var(--text-muted); font-size: clamp(0.95rem, 1.6vw, 1.2rem); max-width: 480px; margin: 0 auto 1.5rem auto;">
-          Tempelkan kartu RFID pada reader USB untuk mencatat kehadiran atau kepulangan.
-        </p>
-        <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-          <span class="tv-meta-pill">Masuk: Mulai 06:30</span>
-          <span class="tv-meta-pill">Paket Half Day: Maks {{ jam_toleransi_paket_a or '13.15' }}</span>
-          <span class="tv-meta-pill">Paket Full Day: Maks {{ jam_toleransi_paket_b or '16.15' }}</span>
+      <!-- Tampilan Idle / Siap Scan -->
+      <div id="tv-idle-view" style="display: flex; flex-direction: column; height: 100%; justify-content: space-between;">
+        <div class="hero-tap-area">
+          <div class="card-graphic-box">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3"/>
+              <circle cx="12" cy="10" r="3"/>
+              <path d="M7 17c0-2 2.5-3 5-3s5 1 5 3"/>
+            </svg>
+          </div>
+          <!-- Teks di bawah ikon tanpa kata 'Anak' sesuai permintaan user -->
+          <h2 class="hero-title">Silakan Tap Kartu</h2>
+          <p class="hero-desc">
+            Tempelkan kartu presensi RFID pada sensor untuk mencatat waktu kedatangan pagi atau penjemputan kepulangan anak.
+          </p>
+        </div>
+
+        <!-- Jadwal Pengantaran & Batas Toleransi Daycare -->
+        <div class="schedule-cards">
+          <div class="sched-card">
+            <div class="sched-tag">Buka Datang</div>
+            <div class="sched-val">06:30</div>
+          </div>
+          <div class="sched-card accent-teal">
+            <div class="sched-tag">Half Day (Maks)</div>
+            <div class="sched-val">{{ jam_toleransi_paket_a or '13.15' }}</div>
+          </div>
+          <div class="sched-card accent-amber">
+            <div class="sched-tag">Full Day (Maks)</div>
+            <div class="sched-val">{{ jam_toleransi_paket_b or '16.15' }}</div>
+          </div>
         </div>
       </div>
 
-      <div id="tv-active-view" style="display: none; width: 100%;">
+      <!-- Tampilan Aktif Saat Kartu Disentuh -->
+      <div id="tv-active-view" class="tv-active-box" style="display: none;">
         <span id="tv-status-badge" class="tv-active-badge"></span>
         <h2 id="tv-student-name" class="tv-active-name"></h2>
         <div class="tv-active-meta">
@@ -307,22 +519,22 @@
           <span id="tv-student-paket" class="tv-meta-pill"></span>
           <span id="tv-tap-time" class="tv-meta-pill"></span>
         </div>
-        <p id="tv-status-message" style="font-size: clamp(1rem, 1.8vw, 1.25rem); color: var(--text-muted); margin: 0.5rem 0;"></p>
+        <p id="tv-status-message" style="font-size: clamp(1rem, 1.8vw, 1.25rem); color: var(--warm-muted); margin: 0.5rem 0;"></p>
         <div id="tv-denda-box" class="tv-denda-alert" style="display: none;"></div>
       </div>
     </div>
 
-    <!-- Panel Kanan / Bawah: Riwayat Tap Terkini -->
-    <div class="tv-card-history">
-      <div class="tv-history-title">
-        <span>Riwayat Tap Terkini</span>
-        <span class="live-update-badge">
-          <span class="pulse-dot"></span>
-          Live Update
+    <!-- Panel Kanan: Riwayat Aktivitas Presensi Hari Ini -->
+    <div class="tv-card-history" id="tv-card-history">
+      <div class="history-header">
+        <h2 class="history-title">Aktivitas Terkini</h2>
+        <span class="live-status">
+          <span class="status-dot-green"></span>
+          Terhubung Aktif
         </span>
       </div>
       <ul id="tv-history-list" class="tv-history-list">
-        <li id="tv-history-empty" style="color: var(--text-muted); text-align: center; padding: 2rem 0; font-style: normal;">
+        <li id="tv-history-empty" style="color: var(--warm-muted); text-align: center; padding: 3rem 0; font-style: normal;">
           Menunggu aktivitas absensi hari ini...
         </li>
       </ul>
@@ -335,10 +547,10 @@
       <div class="tv-focus-icon" style="color: #e11d48; display: flex; justify-content: center; margin-bottom: 0.75rem;">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </div>
-      <h2 id="tv-warning-title" style="font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 0 0 0.5rem 0; font-weight: 600; color: var(--text);">
+      <h2 id="tv-warning-title" style="font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 0 0 0.5rem 0; font-weight: 700; color: var(--warm-text);">
         Scanner Tidak Aktif
       </h2>
-      <p id="tv-warning-desc" style="font-size: clamp(0.95rem, 1.8vw, 1.15rem); margin: 0 0 1.5rem 0; color: var(--text-muted); line-height: 1.5;">
+      <p id="tv-warning-desc" style="font-size: clamp(0.95rem, 1.8vw, 1.15rem); margin: 0 0 1.5rem 0; color: var(--warm-muted); line-height: 1.5;">
         Jendela ini sedang tidak aktif (kehilangan fokus). Klik tombol di bawah atau klik area layar ini agar reader RFID dapat membaca kartu anak.
       </p>
       <button type="button" class="btn-focus-activate" id="btn-activate-scanner">
