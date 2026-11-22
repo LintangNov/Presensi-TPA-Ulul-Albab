@@ -20,9 +20,16 @@ bila port sebelumnya sedang dipakai.
 Start-Absensi.bat
 ```
 
-Script menjalankan server di loopback, membuka halaman admin, lalu membuka
-jendela scanner terpisah dengan `msedge.exe --app`. Jika Edge tidak tersedia,
-buka URL `/scan` secara manual di browser apa pun.
+Atau jalankan manual dengan uvicorn:
+```text
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Script/server menjalankan aplikasi pada port 8000, membuka halaman admin di browser, dan membuka
+jendela scanner terpisah dengan `msedge.exe --app`.
+- Admin lokal: `http://127.0.0.1:8000/admin`
+- Scanner TV: `http://127.0.0.1:8000/scan`
+- Simulator RFID di HP/PC: `http://<IP_PC>:8000/sim` (gunakan IP Wi-Fi PC, bukan 127.0.0.1 bila dibuka dari HP)
 
 Gunakan `Matikan-Absensi.bat` untuk menghentikan aplikasi secara bersih.
 

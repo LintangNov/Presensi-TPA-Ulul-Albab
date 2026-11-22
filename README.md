@@ -134,16 +134,52 @@ Prasyarat pengembangan: Python 3.11 atau versi lebih baru terpasang di sistem.
 
 ### Menjalankan Server Pengembangan
 
-Jalankan perintah berikut dari direktori root:
+Jalankan perintah berikut dari direktori root agar dapat diakses dari PC maupun HP di jaringan lokal:
 
 ```cmd
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Akses layanan melalui peramban:
-- Panel Admin: `http://127.0.0.1:8000/admin`
-- Tampilan Pemindai: `http://127.0.0.1:8000/scan`
-- Simulator Pengujian: `http://127.0.0.1:8000/admin/simulator`
+- Panel Admin (PC): `http://127.0.0.1:8000/admin`
+- Tampilan Pemindai (PC): `http://127.0.0.1:8000/scan`
+- Simulator Pengujian (PC): `http://127.0.0.1:8000/sim`
+- Simulator Pengujian (HP): `http://<IP_PC_ANDA>:8000/sim` (lihat panduan di bawah)
+
+---
+
+### Panduan Mengakses Simulator RFID dari HP
+
+Untuk mensimulasikan tap kartu RFID langsung dari layar HP ke sistem absensi secara *real-time*:
+
+1. **Jalankan Server dengan Host `0.0.0.0`**:
+   Pastikan Uvicorn dijalankan dengan `--host 0.0.0.0` (atau cukup jalankan `Start-Absensi.bat`).
+   > **Perhatian**: Jika dijalankan dengan `--host 127.0.0.1`, server terkunci hanya untuk PC lokal dan akan menolak koneksi dari HP.
+
+2. **Ketahui Alamat IP Lokal PC**:
+   Buka terminal/Command Prompt di PC dan jalankan:
+   ```cmd
+   ipconfig
+   ```
+   Cari adapter Wi-Fi yang aktif dan lihat bagian **IPv4 Address** (contoh: `192.168.18.42`).
+
+3. **Pastikan HP Berada di Jaringan yang Sama**:
+   Hubungkan HP ke Wi-Fi atau Hotspot yang sama dengan PC.
+
+4. **Buka Alamat Simulator di Browser HP**:
+   Buka peramban di HP (Chrome / Safari) lalu ketik:
+   ```text
+   http://<IP_PC_ANDA>:8000/sim
+   Contoh: http://192.168.18.42:8000/sim
+   ```
+   > **Penting**:
+   > - Jangan mengetik `127.0.0.1` di HP karena alamat tersebut mengarah ke HP itu sendiri.
+   > - Jangan membuka `/admin/simulator` karena simulator lama sudah digantikan oleh `/sim`.
+
+5. **Penanganan Firewall (Bila Halaman Tidak Muncul / Loading Terus)**:
+   Jika HP tidak dapat memuat halaman, pastikan port 8000 atau program Python diizinkan pada Windows Firewall:
+   - Buka **Windows Defender Firewall** > **Allow an app through firewall**.
+   - Pastikan entri **Python** atau **uvicorn** dicentang untuk jaringan **Private**.
 
 ### Menjalankan Rangkaian Pengujian
 
