@@ -133,6 +133,7 @@ class TapPipelineService:
             client_tap_id=client_tap_id,
             age_ms=age_ms,
         )
+        att_result["tap_id"] = f"tap_{int(time.time() * 1000)}"
         logger.info("Pipeline: Absensi tap %s untuk %s", att_result.get("hasil"), clean_uid)
         self.broadcaster.broadcast("tap_result", att_result)
         return {

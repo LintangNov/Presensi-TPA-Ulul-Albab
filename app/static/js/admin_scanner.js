@@ -80,27 +80,31 @@
   let lastProcessedTapId = "";
   let lastProcessedTime = 0;
 
-  function handleTapResult(result, uid) {
+  function handleTapResult(result, uid, fromSSE = false) {
     if (!result) return;
     // Jika tap menghasilkan pendaftaran kartu, jangan tampilkan toast absensi atau update TV
     if (result.mode === "register") {
       return;
     }
-    const tapSignature = `${uid}-${result.waktu || ""}-${result.hasil || ""}`;
+    const cardId = uid || result.uid || "";
+    const tapSignature = `${result.tap_id || ""}-${cardId}-${result.waktu || ""}-${result.hasil || ""}`;
     const now = Date.now();
     // Cegah duplikasi notifikasi jika diterima via SSE dan fetch sekaligus
-    if (tapSignature === lastProcessedTapId && now - lastProcessedTime < 1000) {
+    if (tapSignature === lastProcessedTapId && now - lastProcessedTime < 2000) {
       return;
     }
     lastProcessedTapId = tapSignature;
     lastProcessedTime = now;
 
-    // Kirim hasil tap ke tab TV LED via BroadcastChannel
-    channel.postMessage({
-      type: "tap_result",
-      uid: uid,
-      data: result,
-    });
+    // Hanya kirim hasil tap ke tab TV LED via BroadcastChannel jika BUKAN dari SSE
+    // (karena tab TV LED sudah terhubung ke SSE langsung dari server)
+    if (!fromSSE) {
+      channel.postMessage({
+        type: "tap_result",
+        uid: uid,
+        data: result,
+      });
+    }
 
     // Tampilkan toast notifikasi di admin
     const badgeType =
@@ -126,7 +130,7 @@
         try {
           const payload = JSON.parse(event.data);
           if (payload.type === "tap_result" && payload.data) {
-            handleTapResult(payload.data, payload.data.uid || "");
+            handleTapResult(payload.data, payload.data.uid || "", true);
           }
         } catch (e) {
           // Abaikan kesalahan parsing JSON keepalive

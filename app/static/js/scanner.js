@@ -29,8 +29,21 @@
   setInterval(updateClock, 1000);
   updateClock();
 
+  let lastShownTapSignature = "";
+  let lastShownTapTime = 0;
+
   function showTapOnTV(result, uid) {
     if (!result) return;
+
+    // Cegah duplikasi tampilan jika event diterima ganda (via SSE dan BroadcastChannel sekaligus)
+    const cardId = uid || result.uid || "";
+    const signature = `${result.tap_id || ""}_${cardId}_${result.nama || ""}_${result.waktu || ""}_${result.hasil || ""}`;
+    const now = Date.now();
+    if (signature === lastShownTapSignature && (now - lastShownTapTime) < 2500) {
+      return;
+    }
+    lastShownTapSignature = signature;
+    lastShownTapTime = now;
 
     if (emptyHistory && emptyHistory.parentNode) {
       emptyHistory.remove();
@@ -176,7 +189,6 @@
       });
       const data = await res.json();
       showTapOnTV(data, uid);
-      channel.postMessage({ type: "tap_result", data, uid });
     } catch {
       // Abaikan error jaringan
     }
