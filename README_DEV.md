@@ -16,11 +16,12 @@ bila port sebelumnya sedang dipakai.
 
 ## Menjalankan dari source
 
+Jalankan langsung mode aplikasi desktop asli (native dual-window):
 ```text
-Start-Absensi.bat
+.venv\Scripts\python.exe desktop_app.py
 ```
 
-Atau jalankan manual dengan uvicorn:
+Atau jalankan server FastAPI manual dengan uvicorn untuk debugging API:
 ```text
 .venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
@@ -61,15 +62,19 @@ Jalankan tes:
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-Buat paket PyInstaller:
+Buat paket aplikasi desktop & installer:
 
 ```text
 Build-Absensi.bat
 ```
 
-Distribusikan folder `dist\AbsensiTPA` bersama `Start-Absensi.bat` dan
-`Matikan-Absensi.bat`. Jalankan build ulang setelah perubahan source; jangan
-mengedit isi `dist` secara manual.
+Script di atas akan:
+1. Membangun bundle folder aplikasi desktop di `dist\AbsensiTPA\`.
+2. Mengecek compiler Inno Setup 6 (`iscc.exe`). Jika terpasang, akan langsung menghasilkan file `Setup-AbsensiTPA.exe` yang siap dibagikan ke klien.
+
+Distribusi ke klien:
+- **Opsi Installer (Rekomendasi)**: Cukup berikan file `Setup-AbsensiTPA.exe`. Klien tinggal klik ganda untuk instalasi otomatis (membuat shortcut di Desktop & Start Menu).
+- **Opsi Portabel**: Berikan seluruh folder `dist\AbsensiTPA`. Klien cukup menjalankan `AbsensiTPA.exe` secara langsung tanpa perlu skrip `.bat` atau instalasi Python.
 
 ## Uji manual dengan reader asli
 

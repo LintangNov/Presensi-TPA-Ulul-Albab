@@ -79,13 +79,16 @@ Simulator kartu RFID berbasis web tersedia di rute `/sim` (misal `http://192.168
 
 ### 1. Menjalankan Aplikasi
 1. Sambungkan pembaca RFID USB ke port komputer.
-2. Klik ganda berkas `Start-Absensi.bat`.
-3. Skrip akan mendeteksi port kosong (8000-8010), menjalankan server lokal di latar belakang, membuka panel admin di peramban utama, dan membuka jendela display pemindai.
+2. Klik ganda ikon **Absensi TPA** di Desktop (hasil installer) atau berkas `AbsensiTPA.exe`.
+3. Aplikasi akan langsung membuka dua jendela native desktop secara otomatis:
+   - **Jendela 1 (Admin)**: Panel pengelolaan data santri, absensi harian, dan pengaturan.
+   - **Jendela 2 (Display TV / Scan)**: Layar pemindai kartu (jika terdeteksi monitor kedua / TV HDMI, otomatis terbuka fullscreen di layar kedua).
+4. Tidak diperlukan browser luar (Chrome/Edge tab) maupun jendela terminal command prompt.
 
 ### 2. Menutup Aplikasi
 Gunakan salah satu cara berikut untuk menghentikan aplikasi secara aman:
-- Klik ganda berkas `Matikan-Absensi.bat`.
-- Buka menu Admin > Pengaturan > Operasional Aplikasi, lalu klik tombol **Matikan Aplikasi**.
+- Tutup jendela utama **Panel Admin** (klik tanda silang `X` di pojok kanan atas). Jendela scanner dan background server akan otomatis berhenti secara bersih.
+- Atau buka menu Admin > Pengaturan > Operasional Aplikasi, lalu klik tombol **Matikan Aplikasi**.
 
 Hindari menutup paksa jendela konsol saat proses pembacaan kartu sedang berlangsung.
 
