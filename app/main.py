@@ -12,7 +12,9 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from app.services.attendance import AttendanceService
+from app.services.students import StudentService
 from app.services.event_stream import event_broadcaster
+from app.services.tap_pipeline import TapPipelineService
 from app.routers.admin import router as admin_router, verify_csrf
 from app.db import connect, get_setting
 from app.runtime import (
@@ -76,7 +78,10 @@ def terlambat_menit(waktu_pulang: str | None, paket: str = "A", batas_toleransi:
 templates.env.filters["terlambat_menit"] = terlambat_menit
 app.mount("/static", StaticFiles(directory=str(RESOURCE_DIR / "app" / "static")), name="static")
 attendance = AttendanceService(DB_PATH)
+students = StudentService(DB_PATH)
+tap_pipeline = TapPipelineService(attendance, students, event_broadcaster)
 app.state.templates = templates
+app.state.tap_pipeline = tap_pipeline
 app.include_router(admin_router)
 app.state.backup_task = None
 
@@ -125,19 +130,42 @@ async def ping() -> dict[str, Any]:
 @app.post("/api/tap")
 async def tap(payload: TapRequest, request: Request) -> JSONResponse:
     verify_csrf(request)
-    result = attendance.tap(
+    result = tap_pipeline.process_unified_tap(
         payload.uid,
         payload.client_id or request.headers.get("X-Client-ID"),
         payload.client_tap_id,
         payload.age_ms,
     )
-    logger.info("Tap %s dari %s", result["hasil"], client_address(request))
-    event_broadcaster.broadcast("tap_result", result)
+    logger.info("Pipeline tap %s dari %s (mode=%s)", result.get("hasil") or result.get("pesan"), client_address(request), result.get("mode"))
     return JSONResponse(result)
 
 
 class SimTapRequest(BaseModel):
     uid: str
+
+
+class RegistrationSessionPayload(BaseModel):
+    active: bool
+    student_id: int | None = None
+    student_name: str | None = None
+    slot: int = 1
+
+
+@app.post("/api/admin/registration-session")
+async def set_registration_session(payload: RegistrationSessionPayload, request: Request) -> JSONResponse:
+    verify_csrf(request)
+    session = tap_pipeline.set_registration_session(
+        active=payload.active,
+        student_id=payload.student_id,
+        slot=payload.slot,
+        student_name=payload.student_name,
+    )
+    return JSONResponse(session)
+
+
+@app.get("/api/admin/registration-session")
+async def get_registration_session(request: Request) -> JSONResponse:
+    return JSONResponse(tap_pipeline.get_registration_session())
 
 
 @app.get("/sim", response_class=HTMLResponse)
@@ -155,9 +183,8 @@ async def sim_tap(payload: SimTapRequest, request: Request) -> JSONResponse:
     clean_uid = payload.uid.strip().upper()
     if not clean_uid:
         raise HTTPException(400, "UID kartu tidak boleh kosong.")
-    result = attendance.tap(clean_uid, client_id="mobile_simulator")
-    logger.info("Tap simulator %s (%s) dari %s", result["hasil"], clean_uid, client_address(request))
-    event_broadcaster.broadcast("tap_result", result)
+    result = tap_pipeline.process_unified_tap(clean_uid, client_id="mobile_simulator")
+    logger.info("Pipeline tap simulator %s (%s) dari %s (mode=%s)", result.get("hasil") or result.get("pesan"), clean_uid, client_address(request), result.get("mode"))
     return JSONResponse(result)
 
 

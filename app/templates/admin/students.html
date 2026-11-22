@@ -564,6 +564,26 @@
     }
   }
 
+  async function syncRegistrationSession(active) {
+    if (!registerDialog) return;
+    const selectedSlotEl = document.querySelector('input[name="card_slot"]:checked');
+    const slot = selectedSlotEl ? parseInt(selectedSlotEl.value, 10) : 1;
+    try {
+      await fetch("/api/admin/registration-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          active: !!active,
+          student_id: active && registerStudentId ? parseInt(registerStudentId, 10) : null,
+          student_name: active && registerName ? registerName.textContent.trim() : null,
+          slot: slot,
+        }),
+      });
+    } catch (e) {
+      console.warn("Gagal sinkronisasi sesi pendaftaran kartu:", e);
+    }
+  }
+
   function syncCardSlotSelection() {
     const checked = document.querySelector('input[name="card_slot"]:checked');
     const slot1Box = document.querySelector("#slot1-box");
@@ -576,6 +596,9 @@
     } else {
       slot1Box.classList.add("is-selected");
       slot2Box.classList.remove("is-selected");
+    }
+    if (registerDialog && registerDialog.open) {
+      syncRegistrationSession(true);
     }
   }
 
@@ -618,15 +641,21 @@
       registerMessage.style.color = "var(--text-muted)";
       registerDialog.showModal();
       registerUid.focus();
+      syncRegistrationSession(true);
     });
   });
 
   const closeRegister = () => {
     registerDialog.close();
     registerStudentId = null;
+    syncRegistrationSession(false);
   };
   document.querySelector("#btn-close-register").addEventListener("click", closeRegister);
   document.querySelector("#btn-cancel-register").addEventListener("click", closeRegister);
+  registerDialog.addEventListener("close", () => syncRegistrationSession(false));
+  window.addEventListener("beforeunload", () => {
+    if (registerDialog && registerDialog.open) syncRegistrationSession(false);
+  });
 
   // Tutup register dialog saat klik backdrop di luar kartu modal
   registerDialog.addEventListener("click", (e) => {
@@ -714,6 +743,38 @@
     }
   });
 
+  function onCardRegistered(result) {
+    const slot = result.slot || 1;
+    if (slot === 1) {
+      currentCard1Uid = result.uid;
+      // Jika slot 2 masih kosong, otomatis alihkan pilihan radio ke Kartu 2 untuk kartu berikutnya
+      if (!currentCard2Uid) {
+        const slot2Radio = document.querySelector('input[name="card_slot"][value="2"]');
+        if (slot2Radio) {
+          slot2Radio.checked = true;
+          syncCardSlotSelection();
+        }
+      }
+    } else {
+      currentCard2Uid = result.uid;
+    }
+
+    updateSlotView();
+    const noAbsen = document.querySelector(`#btn-register-student-${registerStudentId}`)?.dataset.registerNo || "";
+    updateTableRowCards(registerStudentId, currentCard1Uid, currentCard2Uid, noAbsen);
+
+    registerMessage.textContent = result.pesan || `Kartu ${slot} (${result.uid}) berhasil didaftarkan untuk ${result.student_name || result.nama}`;
+    registerMessage.style.color = "var(--primary, #0f766e)";
+    registerUid.value = "";
+    registerUid.focus();
+  }
+
+  function onCardRegistrationError(error) {
+    registerMessage.textContent = error.pesan || error.message || "Kartu tidak dapat didaftarkan";
+    registerMessage.style.color = "#c53030";
+    registerUid.focus();
+  }
+
   registerUid.addEventListener("keydown", async (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
@@ -727,39 +788,55 @@
     registerMessage.textContent = `Mendaftarkan Kartu ${slot}...`;
     registerMessage.style.color = "var(--text-muted)";
     try {
-      const response = await fetch(`/api/admin/anak/${registerStudentId}/daftar-kartu`, {
+      // Salurkan ke pipeline terpadu /api/tap
+      const response = await fetch("/api/tap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid, slot }),
+        body: JSON.stringify({ uid }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Kartu tidak dapat didaftarkan");
-
-      if (slot === 1) {
-        currentCard1Uid = result.uid;
-        // Jika slot 2 masih kosong, otomatis alihkan pilihan radio ke Kartu 2 untuk kartu berikutnya
-        if (!currentCard2Uid) {
-          const slot2Radio = document.querySelector('input[name="card_slot"][value="2"]');
-          if (slot2Radio) slot2Radio.checked = true;
-          syncCardSlotSelection();
+      if (result.mode === "register") {
+        if (result.success) {
+          onCardRegistered(result);
+        } else {
+          onCardRegistrationError(result);
         }
       } else {
-        currentCard2Uid = result.uid;
+        // Fallback langsung ke API register jika session belum tersinkron
+        const directResp = await fetch(`/api/admin/anak/${registerStudentId}/daftar-kartu`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uid, slot }),
+        });
+        const directResult = await directResp.json();
+        if (!directResp.ok) throw new Error(directResult.detail || "Kartu tidak dapat didaftarkan");
+        onCardRegistered(directResult);
       }
-
-      updateSlotView();
-      updateTableRowCards(registerStudentId, currentCard1Uid, currentCard2Uid, result.nomor_kartu_custom || "");
-
-      registerMessage.textContent = `Kartu ${slot} (${result.uid}) berhasil didaftarkan untuk ${result.nama}`;
-      registerMessage.style.color = "var(--primary, #0f766e)";
-      registerUid.value = "";
-      registerUid.focus();
     } catch (error) {
-      registerMessage.textContent = error.message;
-      registerMessage.style.color = "#c53030";
-      registerUid.focus();
+      onCardRegistrationError(error);
     }
   });
+
+  // Dengarkan event pendaftaran kartu via SSE bila tap dilakukan dari HP atau tab lain
+  if (typeof EventSource !== "undefined") {
+    const regEventSource = new EventSource("/api/stream");
+    regEventSource.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.type === "card_registered" && payload.data) {
+          if (registerDialog && registerDialog.open && registerStudentId) {
+            if (parseInt(payload.data.student_id, 10) === parseInt(registerStudentId, 10)) {
+              onCardRegistered(payload.data);
+            }
+          }
+        } else if (payload.type === "card_registration_error" && payload.data) {
+          if (registerDialog && registerDialog.open) {
+            onCardRegistrationError(payload.data);
+          }
+        }
+      } catch (e) {}
+    };
+  }
 
   // Script Dialog Hapus Data Anak
   const deleteDialog = document.querySelector("#delete-confirm-dialog");

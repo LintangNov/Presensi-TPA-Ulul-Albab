@@ -684,6 +684,17 @@
           return;
         }
 
+        // Mode Pendaftaran Kartu
+        if (result.mode === "register") {
+          if (result.success) {
+            showBanner(`[Pendaftaran] ${result.pesan}`, "success");
+          } else {
+            showBanner(`[Gagal Daftar] ${result.pesan}`, "danger");
+          }
+          return;
+        }
+
+        // Mode Absensi Normal
         const hasil = result.hasil;
         let type = "success";
         let prefix = "Absen Berhasil";
@@ -806,6 +817,33 @@
 
     // Inisialisasi awal
     loadCards();
+
+    // Dengarkan status sesi registrasi dari server via SSE
+    if (typeof EventSource !== "undefined") {
+      const sse = new EventSource("/api/stream");
+      sse.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === "registration_session" && payload.data) {
+            updateSessionIndicator(payload.data);
+          }
+        } catch (e) {}
+      };
+    }
+
+    function updateSessionIndicator(session) {
+      const pill = document.querySelector(".status-pill");
+      if (!pill) return;
+      if (session && session.active && session.student_name) {
+        pill.innerHTML = `<span class="status-dot" style="background:#0f766e;"></span> Daftar: ${escapeHtml(session.student_name)} (K${session.slot || 1})`;
+        pill.style.background = "#e6fffa";
+        pill.style.color = "#0f766e";
+      } else {
+        pill.innerHTML = `<span class="status-dot"></span> Online`;
+        pill.style.background = "var(--success-bg)";
+        pill.style.color = "var(--success)";
+      }
+    }
   </script>
 </body>
 </html>

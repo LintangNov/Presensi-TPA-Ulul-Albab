@@ -82,6 +82,10 @@
 
   function handleTapResult(result, uid) {
     if (!result) return;
+    // Jika tap menghasilkan pendaftaran kartu, jangan tampilkan toast absensi atau update TV
+    if (result.mode === "register") {
+      return;
+    }
     const tapSignature = `${uid}-${result.waktu || ""}-${result.hasil || ""}`;
     const now = Date.now();
     // Cegah duplikasi notifikasi jika diterima via SSE dan fetch sekaligus
@@ -170,11 +174,7 @@
   // Keystroke listener dengan RFID Burst Timing Detection (Solusi 1)
   // Membedakan ketikan manusia (>80ms) dengan kecepatan perangkat keras RFID (<60ms)
   document.addEventListener("keydown", (e) => {
-    // 1. Jika dialog registrasi kartu sedang aktif, biarkan dialog menangani inputnya sendiri
-    const regDialog = document.querySelector("#register-dialog");
-    if (regDialog && regDialog.open) return;
-
-    // 2. Jika scanner dinonaktifkan via toggle admin
+    // Jika scanner dinonaktifkan via toggle admin
     if (!isScannerActive()) return;
 
     const isInsideInput = e.target.matches("input:not([type=checkbox]):not([type=radio]), select, textarea");
