@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from app.db import connect
+from app.db import connect, get_setting
 
 
 class ReportService:
@@ -27,7 +27,7 @@ class ReportService:
             params.append(status)
         with connect(self.db_path) as connection:
             rows = connection.execute(
-                "SELECT a.tanggal, s.nomor_urut, s.nama, s.paket, a.waktu, a.waktu_pulang, a.status_pulang, a.denda_menit, "
+                "SELECT a.tanggal, s.nomor_urut, s.nama, s.paket, a.waktu, a.waktu_pulang, a.status_pulang, "
                 "a.status, a.sumber, a.catatan, a.nama_pengantar, a.nama_penjemput, a.alasan_tanpa_kartu, a.alasan_penjemputan_tanpa_kartu, s.id AS santri_id, s.extra_data "
                 "FROM absensi a JOIN santri s ON s.id = a.santri_id "
                 f"WHERE {' AND '.join(clauses)} ORDER BY a.tanggal, s.nomor_urut, s.nama",
@@ -68,7 +68,6 @@ class ReportService:
                                 "waktu": None,
                                 "waktu_pulang": None,
                                 "status_pulang": None,
-                                "denda_menit": 0,
                                 "status": "Alpha",
                                 "sumber": "otomatis",
                                 "catatan": None,
@@ -145,20 +144,64 @@ class ReportService:
         if status not in {"Hadir", "Izin", "Sakit", "Alpha"}:
             raise ValueError("Status absensi tidak valid.")
         with connect(self.db_path) as connection:
+            s_row = connection.execute(
+                "SELECT paket FROM santri WHERE id = ?", (student_id,)
+            ).fetchone()
+            paket = s_row["paket"] if s_row and s_row["paket"] else "A"
+
+            clean_waktu = waktu.strip().replace(".", ":") if waktu else None
+            clean_wp = waktu_pulang.strip().replace(".", ":") if waktu_pulang else None
+            clean_sp = status_pulang.strip() if status_pulang else None
+
+            if clean_wp:
+                tol_key = "jam_toleransi_paket_b" if paket == "B" else "jam_toleransi_paket_a"
+                def_limit = "16:15" if paket == "B" else "13:15"
+                tol_setting = get_setting(connection, tol_key) or def_limit
+
+                wp_parts = clean_wp.split(":")
+                tol_parts = tol_setting.split(":")
+                try:
+                    wp_mins = int(wp_parts[0]) * 60 + int(wp_parts[1])
+                    tol_mins = int(tol_parts[0]) * 60 + int(tol_parts[1])
+                    if wp_mins > tol_mins:
+                        if not clean_sp or clean_sp == "Tepat Waktu":
+                            clean_sp = "Denda Keterlambatan"
+                    else:
+                        if not clean_sp or clean_sp == "Denda Keterlambatan":
+                            clean_sp = "Tepat Waktu"
+                except (ValueError, IndexError):
+                    if not clean_sp:
+                        clean_sp = "Tepat Waktu"
+            else:
+                clean_wp = None
+                clean_sp = None if not clean_sp else clean_sp
+
             connection.execute(
-                "INSERT INTO absensi (santri_id, tanggal, waktu, waktu_pulang, status_pulang, denda_menit, status, sumber, catatan, nama_pengantar, nama_penjemput, alasan_tanpa_kartu, alasan_penjemputan_tanpa_kartu) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?) "
+                "INSERT INTO absensi (santri_id, tanggal, waktu, waktu_pulang, status_pulang, status, sumber, catatan, nama_pengantar, nama_penjemput, alasan_tanpa_kartu, alasan_penjemputan_tanpa_kartu) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?) "
                 "ON CONFLICT(santri_id, tanggal) DO UPDATE SET waktu=excluded.waktu, "
                 "waktu_pulang=excluded.waktu_pulang, status_pulang=excluded.status_pulang, "
-                "denda_menit=excluded.denda_menit, status=excluded.status, sumber='manual', catatan=excluded.catatan, "
+                "status=excluded.status, sumber='manual', catatan=excluded.catatan, "
                 "nama_pengantar=excluded.nama_pengantar, nama_penjemput=excluded.nama_penjemput, "
                 "alasan_tanpa_kartu=excluded.alasan_tanpa_kartu, alasan_penjemputan_tanpa_kartu=excluded.alasan_penjemputan_tanpa_kartu",
-                (student_id, tanggal, waktu or None, waktu_pulang or None, status_pulang or None, denda_menit, status, catatan or None, nama_pengantar, nama_penjemput, alasan_tanpa_kartu or None, alasan_penjemputan_tanpa_kartu or None),
+                (
+                    student_id,
+                    tanggal,
+                    clean_waktu or None,
+                    clean_wp or None,
+                    clean_sp or None,
+                    status,
+                    catatan or None,
+                    nama_pengantar,
+                    nama_penjemput,
+                    alasan_tanpa_kartu or None,
+                    alasan_penjemputan_tanpa_kartu or None,
+                ),
             )
 
     def delete_manual(self, attendance_id: int) -> None:
         with connect(self.db_path) as connection:
             connection.execute(
-                "DELETE FROM absensi WHERE id = ? AND sumber = 'manual'",
+                "DELETE FROM absensi WHERE id = ?",
                 (attendance_id,),
             )

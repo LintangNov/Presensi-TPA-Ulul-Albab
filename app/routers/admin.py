@@ -123,7 +123,7 @@ def today_data() -> dict[str, Any]:
     with connect(DB_PATH) as connection:
         rows = connection.execute(
             "SELECT s.id, s.nomor_urut, s.nama, s.paket, s.aktif, a.id AS absensi_id, a.tanggal, "
-            "a.waktu, a.waktu_pulang, a.status_pulang, a.denda_menit, a.status, a.sumber, a.catatan, "
+            "a.waktu, a.waktu_pulang, a.status_pulang, a.status, a.sumber, a.catatan, "
             "a.nama_pengantar, a.nama_penjemput, a.alasan_tanpa_kartu, a.alasan_penjemputan_tanpa_kartu "
             "FROM santri s LEFT JOIN absensi a ON a.santri_id = s.id AND a.tanggal = ? "
             "ORDER BY s.nomor_urut, s.nama",
@@ -136,9 +136,11 @@ def today_data() -> dict[str, Any]:
             "SELECT COUNT(*) FROM tap_log WHERE date(waktu_tap) = ?",
             (today,),
         ).fetchone()[0]
+        jam_tol_a = get_setting(connection, "jam_toleransi_paket_a") or "13:15"
+        jam_tol_b = get_setting(connection, "jam_toleransi_paket_b") or "16:15"
     present = [row for row in rows if row["status"] == "Hadir"]
-    picked_up = [row for row in rows if row["waktu_pulang"] is not None]
-    denda_list = [row for row in rows if (row["denda_menit"] or 0) > 0]
+    picked_up = [row for row in rows if row["waktu_pulang"] or row["status_pulang"]]
+    denda_list = [row for row in rows if row["status_pulang"] and "Denda" in row["status_pulang"]]
     absent = [row for row in rows if row["aktif"] and row["status"] is None]
     return {
         "today": today,
@@ -151,6 +153,8 @@ def today_data() -> dict[str, Any]:
         "tap_count": tap_count,
         "absent": absent,
         "scanner_hardware": check_usb_scanner_connected(),
+        "jam_toleransi_paket_a": jam_tol_a.replace(":", "."),
+        "jam_toleransi_paket_b": jam_tol_b.replace(":", "."),
     }
 
 
@@ -205,6 +209,7 @@ async def save_manual(
     # Normalisasi jam 24 jam (misal 07.00 atau 07:00 menjadi 07:00)
     clean_waktu = waktu.strip().replace(".", ":") if waktu else ""
     clean_waktu_pulang = waktu_pulang.strip().replace(".", ":") if waktu_pulang else ""
+    clean_status_pulang = status_pulang.strip() if status_pulang else ""
 
     # Jika dropdown dipilih "Lainnya", gunakan nilai dari input teks kustom
     final_nama_pengantar = nama_pengantar_lainnya or None if nama_pengantar == "Lainnya" else (nama_pengantar or None)
@@ -217,8 +222,7 @@ async def save_manual(
             waktu=clean_waktu,
             catatan=catatan,
             waktu_pulang=clean_waktu_pulang or None,
-            status_pulang=status_pulang or None,
-            denda_menit=denda_menit,
+            status_pulang=clean_status_pulang or None,
             nama_pengantar=final_nama_pengantar,
             nama_penjemput=final_nama_penjemput,
             alasan_tanpa_kartu=alasan_tanpa_kartu or None,
@@ -515,6 +519,8 @@ async def fields_page(request: Request, reset: str = "", saved: str = ""):
     local_only(request)
     with connect(DB_PATH) as connection:
         jeda_tap = get_setting(connection, "jeda_tap_pulang_menit") or "60"
+        jam_tol_a = get_setting(connection, "jam_toleransi_paket_a") or "13:15"
+        jam_tol_b = get_setting(connection, "jam_toleransi_paket_b") or "16:15"
     return request.app.state.templates.TemplateResponse(
         request=request,
         name="admin/fields.html",
@@ -525,16 +531,45 @@ async def fields_page(request: Request, reset: str = "", saved: str = ""):
             reset_sukses=(reset == "sukses"),
             saved_sukses=(saved == "sukses"),
             jeda_tap_pulang=jeda_tap,
+            jam_toleransi_paket_a=jam_tol_a.replace(":", "."),
+            jam_toleransi_paket_b=jam_tol_b.replace(":", "."),
         ),
     )
 
 
 @router.post("/admin/settings/presensi")
-async def save_presensi_settings(request: Request, jeda_tap_pulang_menit: int = Form(60)):
+async def save_presensi_settings(
+    request: Request,
+    jeda_tap_pulang_menit: int = Form(60),
+    jam_toleransi_paket_a: str = Form("13:15"),
+    jam_toleransi_paket_b: str = Form("16:15"),
+):
     local_only(request)
     jeda_val = max(1, jeda_tap_pulang_menit)
+
+    tol_a = jam_toleransi_paket_a.strip().replace(".", ":") if jam_toleransi_paket_a else "13:15"
+    tol_b = jam_toleransi_paket_b.strip().replace(".", ":") if jam_toleransi_paket_b else "16:15"
+
+    parts_a = tol_a.split(":")
+    if len(parts_a) == 2 and parts_a[0].isdigit() and parts_a[1].isdigit():
+        h_a = min(23, max(0, int(parts_a[0])))
+        m_a = min(59, max(0, int(parts_a[1])))
+        tol_a = f"{h_a:02d}:{m_a:02d}"
+    else:
+        tol_a = "13:15"
+
+    parts_b = tol_b.split(":")
+    if len(parts_b) == 2 and parts_b[0].isdigit() and parts_b[1].isdigit():
+        h_b = min(23, max(0, int(parts_b[0])))
+        m_b = min(59, max(0, int(parts_b[1])))
+        tol_b = f"{h_b:02d}:{m_b:02d}"
+    else:
+        tol_b = "16:15"
+
     with connect(DB_PATH) as connection:
         set_setting(connection, "jeda_tap_pulang_menit", str(jeda_val))
+        set_setting(connection, "jam_toleransi_paket_a", tol_a)
+        set_setting(connection, "jam_toleransi_paket_b", tol_b)
     return RedirectResponse("/admin/fields?saved=sukses", status_code=303)
 
 
@@ -708,7 +743,7 @@ async def absensi_detail(
     with connect(DB_PATH) as connection:
         row = connection.execute(
             "SELECT id, santri_id, tanggal, waktu, waktu_pulang, status_pulang, "
-            "denda_menit, status, sumber, catatan, nama_pengantar, nama_penjemput, "
+            "status, sumber, catatan, nama_pengantar, nama_penjemput, "
             "alasan_tanpa_kartu, alasan_penjemputan_tanpa_kartu "
             "FROM absensi WHERE santri_id = ? AND tanggal = ?",
             (student_id, clean_tanggal),

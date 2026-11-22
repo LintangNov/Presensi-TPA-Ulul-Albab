@@ -27,24 +27,59 @@
       <span>Aturan Presensi & Tap Kartu</span>
     </div>
     <div class="settings-card-subtitle">
-      Cegah tap ganda saat pagi hari. Tap keluar hanya dapat dilakukan setelah jeda minimal dari tap masuk ATAU ketika
-      jam kepulangan paket anak telah tiba (Paket A Half Day: 13.00 WIB, Paket B Full Day: 16.00 WIB).
+      Atur jeda tap keluar untuk mencegah tap duplikat, serta jam batas toleransi kepulangan sebelum dikenakan denda.
     </div>
 
     <form method="post" action="/admin/settings/presensi"
-      style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; background: #f7fafc; padding: 1rem; border-radius: 10px; border: 1px solid #edf2f7;">
-      <label style="flex: 1; min-width: 220px; margin: 0;">
-        Jeda Minimal Tap Keluar (Menit)
-        <input name="jeda_tap_pulang_menit" type="number" min="1" max="720" value="{{ jeda_tap_pulang }}" required
-          style="margin-top: 0.25rem;">
-      </label>
-      <div style="font-size: 0.85rem; color: #718096; flex: 2; min-width: 260px; line-height: 1.4;">
-        <em>Contoh: Jika disetel 60 menit, anak yang tap masuk pukul 07.15 tidak sengaja tap lagi sebelum pukul 08.15
-          akan ditolak sebagai tap duplikat (tidak dianggap pulang). Namun mulai pukul 13.00 (Paket A) atau 16.00 (Paket
-          B), tap keluar otomatis diizinkan.</em>
+      style="display: flex; flex-direction: column; gap: 1.25rem; background: var(--bg-surface, #fff); padding: 1.25rem; border-radius: var(--radius-md, 8px); border: 1px solid var(--border-color, #e2e8f0);">
+      
+      <!-- Jeda Minimal Tap Keluar -->
+      <div>
+        <label for="jeda_tap_pulang_menit" style="font-weight: 600; font-size: 0.95rem; display: block; margin-bottom: 0.35rem; color: var(--text-color, #2d3748);">
+          Jeda Minimal Tap Keluar (Menit)
+        </label>
+        <div style="display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap;">
+          <input id="jeda_tap_pulang_menit" name="jeda_tap_pulang_menit" type="number" min="1" max="720" value="{{ jeda_tap_pulang }}" required
+            style="width: 140px; margin: 0;">
+          <div style="font-size: 0.85rem; color: var(--text-muted, #718096); flex: 1; min-width: 260px; line-height: 1.45; align-self: center;">
+            Mencegah tap ganda saat pagi hari. Tap pulang baru diproses setelah durasi jeda ini berlalu sejak tap masuk, ATAU saat jam kepulangan paket telah tiba.
+          </div>
+        </div>
       </div>
-      <button type="submit" class="btn-sm"
-        style="margin: 0; min-height: 44px !important; height: 44px !important;">Simpan Setelan</button>
+
+      <div style="border-top: 1px solid var(--border-color, #edf2f7);"></div>
+
+      <!-- Jam Batas Toleransi Kepulangan & Denda -->
+      <div>
+        <div style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.35rem; color: var(--text-color, #2d3748);">
+          Jam Batas Toleransi Penjemputan
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted, #718096); margin-bottom: 0.85rem; line-height: 1.45;">
+          Penjemputan yang melewati jam batas ini otomatis tercatat sebagai <strong>Denda Keterlambatan</strong>. Jika tidak diatur, batas default adalah 13.15 untuk Paket A dan 16.15 untuk Paket B.
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
+          <div>
+            <label for="jam_toleransi_paket_a" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem; color: var(--text-color, #2d3748);">
+              Batas Toleransi Paket A (Half Day)
+            </label>
+            <input id="jam_toleransi_paket_a" name="jam_toleransi_paket_a" type="text" class="input-jam-24" placeholder="13.15"
+              value="{{ jam_toleransi_paket_a or '13.15' }}" required style="margin: 0; width: 100%;" maxlength="5">
+            <span style="font-size: 0.8rem; color: var(--text-muted, #a0aec0); display: block; margin-top: 0.25rem;">Format 24 jam (default: 13.15)</span>
+          </div>
+          <div>
+            <label for="jam_toleransi_paket_b" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem; color: var(--text-color, #2d3748);">
+              Batas Toleransi Paket B (Full Day)
+            </label>
+            <input id="jam_toleransi_paket_b" name="jam_toleransi_paket_b" type="text" class="input-jam-24" placeholder="16.15"
+              value="{{ jam_toleransi_paket_b or '16.15' }}" required style="margin: 0; width: 100%;" maxlength="5">
+            <span style="font-size: 0.8rem; color: var(--text-muted, #a0aec0); display: block; margin-top: 0.25rem;">Format 24 jam (default: 16.15)</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; padding-top: 0.5rem;">
+        <button type="submit" class="btn-sm" style="min-height: 40px; padding: 0 1.25rem;">Simpan Pengaturan Presensi</button>
+      </div>
     </form>
   </div>
 
@@ -248,6 +283,62 @@
 
   resetInput.addEventListener("input", (e) => {
     submitResetBtn.disabled = e.target.value.trim().toUpperCase() !== "HAPUS";
+  });
+
+  // Auto-Dot Formatter untuk input jam 24 jam (00.00 - 23.59)
+  document.querySelectorAll(".input-jam-24").forEach((input) => {
+    input.addEventListener("input", (e) => {
+      if (e.inputType && e.inputType.startsWith("delete")) return;
+      let raw = e.target.value;
+      let digits = raw.replace(/[^\d]/g, "");
+      if (digits.length === 0) {
+        e.target.value = "";
+        return;
+      }
+      if ((raw.includes(".") || raw.includes(":")) && digits.length === 1) {
+        e.target.value = "0" + digits + ".";
+        return;
+      }
+      if (digits.length >= 2) {
+        let jam = parseInt(digits.slice(0, 2), 10);
+        if (jam > 23) jam = 23;
+        let jamStr = String(jam).padStart(2, "0");
+        if (digits.length === 2) {
+          e.target.value = jamStr + ".";
+        } else if (digits.length === 3) {
+          e.target.value = jamStr + "." + digits.slice(2, 3);
+        } else {
+          let mnt = parseInt(digits.slice(2, 4), 10);
+          if (mnt > 59) mnt = 59;
+          e.target.value = jamStr + "." + String(mnt).padStart(2, "0");
+        }
+      } else {
+        e.target.value = digits;
+      }
+    });
+
+    input.addEventListener("blur", (e) => {
+      let val = e.target.value.trim();
+      if (!val) return;
+      let parts = val.replace(":", ".").split(".");
+      let jam = parseInt(parts[0], 10);
+      if (isNaN(jam)) {
+        e.target.value = "";
+        return;
+      }
+      if (jam > 23) jam = 23;
+      if (jam < 0) jam = 0;
+      let jamStr = String(jam).padStart(2, "0");
+
+      let mnt = 0;
+      if (parts.length > 1 && parts[1] !== "") {
+        mnt = parseInt(parts[1], 10);
+        if (isNaN(mnt) || mnt < 0) mnt = 0;
+        if (mnt > 59) mnt = 59;
+      }
+      let mntStr = String(mnt).padStart(2, "0");
+      e.target.value = jamStr + "." + mntStr;
+    });
   });
 </script>
 {% endblock %}

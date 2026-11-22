@@ -89,30 +89,36 @@
           </td>
           <td>
             {% if row.status_pulang %}
-            {% if "Denda" in row.status_pulang %}
-            <span class="badge error" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.3rem;">
-              <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              {{ row.status_pulang }} ({{ row.denda_menit }} mnt)
-            </span>
+              {% if "Denda" in row.status_pulang %}
+              {% set telat = row.waktu_pulang|terlambat_menit(row.paket) %}
+              <span class="badge error" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.3rem;">
+                <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                {{ row.status_pulang }}{% if telat > 0 %} (terlambat {{ telat }} mnt){% endif %}
+              </span>
+              {% else %}
+              <span class="badge success" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.3rem;">
+                <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                {{ row.status_pulang }}
+              </span>
+              {% endif %}
+            {% elif row.waktu_pulang %}
+              <span class="badge success" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.3rem;">
+                <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                Pulang
+              </span>
             {% else %}
-            <span class="badge success" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.3rem;">
-              <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              {{ row.status_pulang }}
-            </span>
-            {% endif %}
-            {% else %}
-            <span style="color: #a0aec0; font-size: 0.85rem;">Belum pulang</span>
+              <span style="color: #a0aec0; font-size: 0.85rem;">Belum pulang</span>
             {% endif %}
           </td>
           <td style="white-space: nowrap;">
-            {% if row.absensi_id and row.sumber == "manual" %}
+            {% if row.absensi_id %}
             <div class="row-action-btns">
               <button type="button" class="btn-sm btn-secondary btn-open-edit-modal" data-student-id="{{ row.id }}"
                 data-student-name="{{ row.nama }}" data-student-nomor="{{ row.nomor_urut or '-' }}"
                 data-student-paket="{{ 'Paket A (Half Day)' if row.paket == 'A' else 'Paket B (Full Day)' }}"
                 data-tanggal="{{ row.tanggal }}" data-status="{{ row.status or 'Hadir' }}"
                 data-waktu="{{ row.waktu or '' }}" data-waktu-pulang="{{ row.waktu_pulang or '' }}"
-                data-status-pulang="{{ row.status_pulang or '' }}" data-denda-menit="{{ row.denda_menit or 0 }}"
+                data-status-pulang="{{ row.status_pulang or '' }}"
                 data-nama-pengantar="{{ row.nama_pengantar or '' }}"
                 data-nama-penjemput="{{ row.nama_penjemput or '' }}"
                 data-alasan-tanpa-kartu="{{ row.alasan_tanpa_kartu or '' }}"
@@ -122,7 +128,7 @@
               </button>
               <form method="post" action="/admin/absensi-manual/{{ row.absensi_id }}/hapus"
                 style="margin: 0; display: inline;"
-                onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan absensi manual ini?');">
+                onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan absensi ini?');">
                 <button type="submit" class="btn-sm btn-danger">Hapus</button>
               </form>
             </div>
@@ -166,7 +172,6 @@
 
       <form method="post" action="/admin/absensi-manual" id="form-edit-attendance" class="manual-modal-form">
         <input type="hidden" name="student_id" id="edit-input-student-id">
-        <input type="hidden" name="denda_menit" id="edit-input-denda-menit" value="0">
         <input type="hidden" name="return_to" value="/admin/hari-ini">
 
         <div class="manual-modal-body">
@@ -220,8 +225,11 @@
 
             <!-- Status Pulang -->
             <label class="field-span-2">Status Pulang
-              <input type="text" name="status_pulang" id="edit-input-status-pulang"
-                placeholder="Tepat Waktu / Denda Keterlambatan">
+              <select name="status_pulang" id="edit-input-status-pulang">
+                <option value="">-- Belum Pulang --</option>
+                <option value="Tepat Waktu">Tepat Waktu</option>
+                <option value="Denda Keterlambatan">Denda Keterlambatan</option>
+              </select>
             </label>
 
             <!-- Dropdown Pengantar dengan Teks Lainnya -->
@@ -362,9 +370,6 @@
       const idInput = document.getElementById("edit-input-student-id");
       if (idInput) idInput.value = btn.dataset.studentId || "";
 
-      const dendaInput = document.getElementById("edit-input-denda-menit");
-      if (dendaInput) dendaInput.value = btn.dataset.dendaMenit || "0";
-
       const tanggalInput = document.getElementById("edit-tanggal-display");
       if (tanggalInput) tanggalInput.value = formatToDDMMYYYY(btn.dataset.tanggal);
 
@@ -473,22 +478,69 @@
     // Format Auto-Dot Jam 24 Jam (00.00 - 23.59)
     modal.querySelectorAll(".input-jam-24").forEach((input) => {
       input.addEventListener("input", (e) => {
-        let val = e.target.value.replace(/[^\d]/g, "");
-        if (val.length >= 2) {
-          let jam = parseInt(val.slice(0, 2), 10);
+        if (e.inputType && e.inputType.startsWith("delete")) {
+          return;
+        }
+
+        let raw = e.target.value;
+        let digits = raw.replace(/[^\d]/g, "");
+
+        if (digits.length === 0) {
+          e.target.value = "";
+          return;
+        }
+
+        // Jika user mengetik pemisah '.' atau ':' setelah 1 digit (misal: "7.")
+        if ((raw.includes(".") || raw.includes(":")) && digits.length === 1) {
+          e.target.value = "0" + digits + ".";
+          return;
+        }
+
+        if (digits.length >= 2) {
+          let jam = parseInt(digits.slice(0, 2), 10);
           if (jam > 23) jam = 23;
           let jamStr = String(jam).padStart(2, "0");
-          if (val.length > 2) {
-            let mnt = parseInt(val.slice(2, 4), 10);
+
+          if (digits.length === 2) {
+            e.target.value = jamStr + ".";
+          } else if (digits.length === 3) {
+            // Digit menit pertama diketik (misal: '1' dari '15')
+            // Jangan di-padStart(2, '0') agar tidak terpotong menjadi '01'
+            let mnt1 = digits.slice(2, 3);
+            e.target.value = jamStr + "." + mnt1;
+          } else {
+            // 4 digit atau lebih lengkap
+            let mnt = parseInt(digits.slice(2, 4), 10);
             if (mnt > 59) mnt = 59;
             let mntStr = String(mnt).padStart(2, "0");
             e.target.value = jamStr + "." + mntStr;
-          } else {
-            e.target.value = jamStr;
           }
         } else {
-          e.target.value = val;
+          e.target.value = digits;
         }
+      });
+
+      input.addEventListener("blur", (e) => {
+        let val = e.target.value.trim();
+        if (!val) return;
+        let parts = val.replace(":", ".").split(".");
+        let jam = parseInt(parts[0], 10);
+        if (isNaN(jam)) {
+          e.target.value = "";
+          return;
+        }
+        if (jam > 23) jam = 23;
+        if (jam < 0) jam = 0;
+        let jamStr = String(jam).padStart(2, "0");
+
+        let mnt = 0;
+        if (parts.length > 1 && parts[1] !== "") {
+          mnt = parseInt(parts[1].padEnd(2, "0").slice(0, 2), 10);
+          if (isNaN(mnt) || mnt < 0) mnt = 0;
+          if (mnt > 59) mnt = 59;
+        }
+        let mntStr = String(mnt).padStart(2, "0");
+        e.target.value = jamStr + "." + mntStr;
       });
     });
   })();

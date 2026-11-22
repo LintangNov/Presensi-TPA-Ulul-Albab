@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.services.attendance import AttendanceService
 from app.services import scanner_simulator
 from app.routers.admin import router as admin_router, verify_csrf
+from app.db import connect, get_setting
 from app.runtime import (
     DB_PATH,
     RESOURCE_DIR,
@@ -45,6 +46,34 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Absensi TPA", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(RESOURCE_DIR / "app" / "templates"))
+
+
+def terlambat_menit(waktu_pulang: str | None, paket: str = "A", batas_toleransi: str | None = None) -> int:
+    if not waktu_pulang:
+        return 0
+    clean = str(waktu_pulang).strip().replace(".", ":")
+    parts = clean.split(":")
+    if len(parts) < 2:
+        return 0
+    try:
+        wp_mins = int(parts[0]) * 60 + int(parts[1])
+        if batas_toleransi:
+            tol_parts = str(batas_toleransi).strip().replace(".", ":").split(":")
+            tol_mins = int(tol_parts[0]) * 60 + int(tol_parts[1])
+        else:
+            with connect(DB_PATH) as conn:
+                key = "jam_toleransi_paket_b" if (paket or "").upper() == "B" else "jam_toleransi_paket_a"
+                def_val = "16:15" if (paket or "").upper() == "B" else "13:15"
+                tol_str = get_setting(conn, key) or def_val
+            tol_parts = tol_str.strip().replace(".", ":").split(":")
+            tol_mins = int(tol_parts[0]) * 60 + int(tol_parts[1])
+        return max(0, wp_mins - tol_mins)
+    except Exception:
+        tol_mins = (16 * 60 + 15) if (paket or "").upper() == "B" else (13 * 60 + 15)
+        return max(0, wp_mins - tol_mins)
+
+
+templates.env.filters["terlambat_menit"] = terlambat_menit
 app.mount("/static", StaticFiles(directory=str(RESOURCE_DIR / "app" / "static")), name="static")
 attendance = AttendanceService(DB_PATH)
 app.state.templates = templates
@@ -69,12 +98,24 @@ def client_address(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
+@app.get("/", include_in_schema=False)
+async def root() -> RedirectResponse:
+    return RedirectResponse(url="/admin", status_code=307)
+
+
 @app.get("/scan", response_class=HTMLResponse)
 async def scan_page(request: Request) -> HTMLResponse:
+    with connect(DB_PATH) as connection:
+        tol_a = get_setting(connection, "jam_toleransi_paket_a") or "13:15"
+        tol_b = get_setting(connection, "jam_toleransi_paket_b") or "16:15"
     return templates.TemplateResponse(
         request=request,
         name="scan.html",
-        context={"title": "Scanner Absensi TPA"},
+        context={
+            "title": "Scanner Absensi TPA",
+            "jam_toleransi_paket_a": tol_a.replace(":", "."),
+            "jam_toleransi_paket_b": tol_b.replace(":", "."),
+        },
     )
 
 

@@ -247,22 +247,26 @@ class AttendanceService:
                             tipe_tap = "pulang"
                             waktu = time
 
-                            # Batas penjemputan dan toleransi 15 menit
-                            # Paket A (Half Day): 13.00 toleransi 15 mnt -> 13.15 (795 menit)
-                            # Paket B (Full Day): 16.00 toleransi 15 mnt -> 16.15 (975 menit)
-                            if paket == "B":
-                                toleransi_mins = 16 * 60 + 15
-                                batas_teks = "16:00 (toleransi 16:15)"
-                            else:
-                                toleransi_mins = 13 * 60 + 15
-                                batas_teks = "13:00 (toleransi 13:15)"
+                            # Batas penjemputan dan toleransi (dinamis dari pengaturan)
+                            tol_key = "jam_toleransi_paket_b" if paket == "B" else "jam_toleransi_paket_a"
+                            def_limit = "16:15" if paket == "B" else "13:15"
+                            tol_setting = get_setting(connection, tol_key) or def_limit
+                            tol_clean = tol_setting.strip().replace(".", ":")
+                            try:
+                                tol_parts = tol_clean.split(":")
+                                toleransi_mins = int(tol_parts[0]) * 60 + int(tol_parts[1])
+                            except Exception:
+                                toleransi_mins = (16 * 60 + 15) if paket == "B" else (13 * 60 + 15)
+                                tol_clean = def_limit
+
+                            batas_teks = tol_clean.replace(":", ".")
 
                             if current_mins > toleransi_mins:
                                 denda_menit = current_mins - toleransi_mins
                                 status_pulang = "Denda Keterlambatan"
                                 result = "denda"
                                 custom_message = (
-                                    f"Penjemputan lewat batas {batas_teks}. "
+                                    f"Penjemputan lewat batas toleransi ({batas_teks}). "
                                     f"Terlambat {denda_menit} menit. Dikenakan denda."
                                 )
                             else:
@@ -271,9 +275,9 @@ class AttendanceService:
                                 custom_message = f"Penjemputan tepat waktu ({time}). Sampai jumpa!"
 
                             connection.execute(
-                                "UPDATE absensi SET waktu_pulang = ?, status_pulang = ?, denda_menit = ? "
+                                "UPDATE absensi SET waktu_pulang = ?, status_pulang = ? "
                                 "WHERE santri_id = ? AND tanggal = ?",
-                                (time, status_pulang, denda_menit, student_id, date),
+                                (time, status_pulang, student_id, date),
                             )
                     else:
                         # Sudah absen pulang sebelumnya
@@ -371,7 +375,15 @@ class AttendanceService:
                 if log["hasil"] in {"pulang", "denda"}:
                     waktu = row["waktu_pulang"] or row["waktu"]
                     tipe_tap = "pulang"
-                    denda_menit = row["denda_menit"] or 0
+                    if log["hasil"] == "denda" and waktu:
+                        parts = waktu.split(":")
+                        if len(parts) >= 2:
+                            try:
+                                w_mins = int(parts[0]) * 60 + int(parts[1])
+                                t_mins = (16 * 60 + 15) if student.get("paket") == "B" else (13 * 60 + 15)
+                                denda_menit = max(0, w_mins - t_mins)
+                            except (ValueError, IndexError):
+                                denda_menit = 0
                 else:
                     waktu = row["waktu"]
                     tipe_tap = "masuk"

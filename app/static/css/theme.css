@@ -1464,6 +1464,7 @@ dialog#manual-attendance-dialog {
   overflow: hidden !important;
 }
 
+dialog#edit-student-dialog,
 dialog#edit-attendance-dialog,
 dialog#register-dialog,
 dialog#delete-confirm-dialog {
@@ -1480,6 +1481,11 @@ dialog#delete-confirm-dialog {
   overflow: hidden !important;
 }
 
+dialog#edit-student-dialog {
+  max-width: 480px !important;
+  width: min(92vw, 480px) !important;
+}
+
 dialog#register-dialog {
   max-width: 480px !important;
   width: min(92vw, 480px) !important;
@@ -1491,9 +1497,7 @@ dialog#delete-confirm-dialog {
 }
 
 dialog#manual-attendance-dialog .modal-card,
-dialog#edit-attendance-dialog .modal-card,
-dialog#register-dialog .modal-card,
-dialog#delete-confirm-dialog .modal-card {
+dialog#edit-attendance-dialog .modal-card {
   max-height: 90vh !important;
   max-height: 90dvh !important;
   height: 100% !important;
@@ -1508,8 +1512,26 @@ dialog#delete-confirm-dialog .modal-card {
   background: var(--surface) !important;
 }
 
+dialog#edit-student-dialog .modal-card,
+dialog#register-dialog .modal-card,
+dialog#delete-confirm-dialog .modal-card {
+  max-height: 90vh !important;
+  max-height: 90dvh !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 1.25rem 1.5rem !important;
+  gap: 0.6rem !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  background: var(--surface) !important;
+}
+
 dialog#manual-attendance-dialog .modal-header,
 dialog#edit-attendance-dialog .modal-header,
+dialog#edit-student-dialog .modal-header,
 dialog#register-dialog .modal-header,
 dialog#delete-confirm-dialog .modal-header {
   flex-shrink: 0 !important;
@@ -1694,6 +1716,7 @@ dialog#edit-attendance-dialog .manual-modal-body::-webkit-scrollbar-thumb,
 @media (max-width: 600px) {
   dialog#manual-attendance-dialog,
   dialog#edit-attendance-dialog,
+  dialog#edit-student-dialog,
   dialog#register-dialog,
   dialog#delete-confirm-dialog {
     width: 95vw !important;
@@ -1703,6 +1726,7 @@ dialog#edit-attendance-dialog .manual-modal-body::-webkit-scrollbar-thumb,
 
   dialog#manual-attendance-dialog .modal-card,
   dialog#edit-attendance-dialog .modal-card,
+  dialog#edit-student-dialog .modal-card,
   dialog#register-dialog .modal-card,
   dialog#delete-confirm-dialog .modal-card {
     padding: 1rem 1rem !important;

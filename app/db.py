@@ -70,7 +70,6 @@ def initialize(db_path: Path) -> None:
                     waktu TEXT,
                     waktu_pulang TEXT,
                     status_pulang TEXT,
-                    denda_menit INTEGER DEFAULT 0,
                     status TEXT NOT NULL DEFAULT 'Hadir',
                     sumber TEXT NOT NULL DEFAULT 'kartu',
                     catatan TEXT,
@@ -133,8 +132,11 @@ def initialize(db_path: Path) -> None:
                 connection.execute("ALTER TABLE absensi ADD COLUMN waktu_pulang TEXT")
             if "status_pulang" not in absensi_cols:
                 connection.execute("ALTER TABLE absensi ADD COLUMN status_pulang TEXT")
-            if "denda_menit" not in absensi_cols:
-                connection.execute("ALTER TABLE absensi ADD COLUMN denda_menit INTEGER DEFAULT 0")
+            if "denda_menit" in absensi_cols:
+                try:
+                    connection.execute("ALTER TABLE absensi DROP COLUMN denda_menit")
+                except Exception:
+                    pass
             if "nama_pengantar" not in absensi_cols:
                 connection.execute("ALTER TABLE absensi ADD COLUMN nama_pengantar TEXT")
             if "nama_penjemput" not in absensi_cols:

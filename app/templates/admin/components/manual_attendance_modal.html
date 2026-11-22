@@ -13,8 +13,6 @@
 
     <form method="post" action="/admin/absensi-manual" id="form-manual-attendance" class="manual-modal-form">
       <input type="hidden" name="return_to" value="dashboard">
-      <input type="hidden" name="status_pulang" id="manual-status-pulang" value="">
-      <input type="hidden" name="denda_menit" id="manual-denda-menit" value="0">
 
       <div class="manual-modal-body">
         <div class="manual-modal-grid">
@@ -63,7 +61,7 @@
             </div>
           </label>
 
-          <!-- Baris 2: Status Kehadiran (Kolom Kanan Kosong / Spacer) -->
+          <!-- Baris 2: Status Kehadiran & Status Pulang (2 Kolom) -->
           <label class="col-span-3">Status Hadir
             <select name="status" id="manual-status-select">
               <option value="Hadir">Hadir</option>
@@ -72,7 +70,13 @@
               <option value="Alpha">Alpha</option>
             </select>
           </label>
-          <div class="col-span-3 form-spacer" aria-hidden="true"></div>
+          <label class="col-span-3">Status Pulang
+            <select name="status_pulang" id="manual-status-pulang">
+              <option value="">-- Belum Pulang --</option>
+              <option value="Tepat Waktu">Tepat Waktu</option>
+              <option value="Denda Keterlambatan">Denda Keterlambatan</option>
+            </select>
+          </label>
 
           <!-- Baris 3: Jam Masuk, Nama Pengantar, Alasan Masuk Tanpa Kartu (3 Kolom) -->
           <label class="col-span-2">Jam Masuk (24 Jam)
@@ -183,7 +187,6 @@
   const alasanPulangInput = modal.querySelector("#manual-alasan-pulang");
   const catatanTextarea = modal.querySelector("#manual-catatan");
   const statusPulangHidden = modal.querySelector("#manual-status-pulang");
-  const dendaMenitHidden = modal.querySelector("#manual-denda-menit");
 
   function resetFormFields() {
     if (statusSelect) statusSelect.value = "Hadir";
@@ -207,7 +210,6 @@
     if (alasanPulangInput) alasanPulangInput.value = "";
     if (catatanTextarea) catatanTextarea.value = "";
     if (statusPulangHidden) statusPulangHidden.value = "";
-    if (dendaMenitHidden) dendaMenitHidden.value = "0";
   }
 
   function formatTimeForInput(val) {
@@ -269,7 +271,6 @@
         if (alasanPulangInput) alasanPulangInput.value = d.alasan_penjemputan_tanpa_kartu || "";
         if (catatanTextarea) catatanTextarea.value = d.catatan || "";
         if (statusPulangHidden) statusPulangHidden.value = d.status_pulang || "";
-        if (dendaMenitHidden) dendaMenitHidden.value = d.denda_menit || "0";
       } else {
         resetFormFields();
       }
@@ -382,22 +383,69 @@
   // Format Auto-Dot Jam 24 Jam (00.00 - 23.59)
   modal.querySelectorAll(".input-jam-24").forEach((input) => {
     input.addEventListener("input", (e) => {
-      let val = e.target.value.replace(/[^\d]/g, "");
-      if (val.length >= 2) {
-        let jam = parseInt(val.slice(0, 2), 10);
+      if (e.inputType && e.inputType.startsWith("delete")) {
+        return;
+      }
+
+      let raw = e.target.value;
+      let digits = raw.replace(/[^\d]/g, "");
+
+      if (digits.length === 0) {
+        e.target.value = "";
+        return;
+      }
+
+      // Jika user mengetik pemisah '.' atau ':' setelah 1 digit (misal: "7.")
+      if ((raw.includes(".") || raw.includes(":")) && digits.length === 1) {
+        e.target.value = "0" + digits + ".";
+        return;
+      }
+
+      if (digits.length >= 2) {
+        let jam = parseInt(digits.slice(0, 2), 10);
         if (jam > 23) jam = 23;
         let jamStr = String(jam).padStart(2, "0");
-        if (val.length > 2) {
-          let mnt = parseInt(val.slice(2, 4), 10);
+
+        if (digits.length === 2) {
+          e.target.value = jamStr + ".";
+        } else if (digits.length === 3) {
+          // Digit menit pertama diketik (misal: '1' dari '15')
+          // Jangan di-padStart(2, '0') agar tidak terpotong menjadi '01'
+          let mnt1 = digits.slice(2, 3);
+          e.target.value = jamStr + "." + mnt1;
+        } else {
+          // 4 digit atau lebih lengkap
+          let mnt = parseInt(digits.slice(2, 4), 10);
           if (mnt > 59) mnt = 59;
           let mntStr = String(mnt).padStart(2, "0");
           e.target.value = jamStr + "." + mntStr;
-        } else {
-          e.target.value = jamStr;
         }
       } else {
-        e.target.value = val;
+        e.target.value = digits;
       }
+    });
+
+    input.addEventListener("blur", (e) => {
+      let val = e.target.value.trim();
+      if (!val) return;
+      let parts = val.replace(":", ".").split(".");
+      let jam = parseInt(parts[0], 10);
+      if (isNaN(jam)) {
+        e.target.value = "";
+        return;
+      }
+      if (jam > 23) jam = 23;
+      if (jam < 0) jam = 0;
+      let jamStr = String(jam).padStart(2, "0");
+
+      let mnt = 0;
+      if (parts.length > 1 && parts[1] !== "") {
+        mnt = parseInt(parts[1].padEnd(2, "0").slice(0, 2), 10);
+        if (isNaN(mnt) || mnt < 0) mnt = 0;
+        if (mnt > 59) mnt = 59;
+      }
+      let mntStr = String(mnt).padStart(2, "0");
+      e.target.value = jamStr + "." + mntStr;
     });
   });
 
