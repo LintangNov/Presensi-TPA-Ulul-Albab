@@ -68,7 +68,7 @@ CATATAN UNTUK PEMBUAT (PC source code):
 4. Tempel kartu yang sama di halaman /scan atau tab admin:
    - Tap ke-1 = Absen Masuk (nama muncul besar di TV + riwayat).
    - Tap ke-2 di hari yang sama = Penjemputan (Pulang).
-   - Tap ke-3 dst = "Sudah Tercatat Hari Ini" (duplikat, tidak dobel data).
+   - Tap ke-3 dst = "Sudah Tercatat" (duplikat, tidak dobel data).
 5. Cek Absensi Hari Ini + Rekap: data harus muncul.
 6. Selesai tes: hapus anak tes bila perlu, lalu Matikan-Absensi.bat.
 

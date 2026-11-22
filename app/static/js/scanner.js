@@ -77,7 +77,7 @@
       badgeLabel = "Denda Keterlambatan";
     } else if (hasil === "duplikat") {
       badgeClass = "tv-badge-duplikat";
-      badgeLabel = "Sudah Tercatat Hari Ini";
+      badgeLabel = "Sudah Tercatat";
     } else if (hasil === "tidak_dikenal" || hasil === "tidak_aktif") {
       badgeClass = "tv-badge-error";
       badgeLabel = hasil === "tidak_dikenal" ? "Kartu Belum Terdaftar" : "Anak Nonaktif";
@@ -138,165 +138,165 @@
     `;
 
     historyList.prepend(item);
-    while (historyList.children.length > 7) {
-      historyList.lastElementChild.remove();
-    }
-  }
-
-  // Terima event dari BroadcastChannel (dari admin tab)
-  channel.onmessage = (event) => {
-    if (!event.data) return;
-    if (event.data.type === "tap_result") {
-      lastTapTime = Date.now();
-      showTapOnTV(event.data.data, event.data.uid);
-      updateFocusUI();
-    } else if (event.data.type === "scanner_status") {
-      isScannerEnabled = !!event.data.active;
-      updateFocusUI();
-    } else if (event.data.type === "admin_presence") {
-      isAdminPresent = true;
-      lastAdminPresence = Date.now();
-      if (typeof event.data.active === "boolean") {
-        isScannerEnabled = event.data.active;
+      while (historyList.children.length > 7) {
+        historyList.lastElementChild.remove();
       }
-      updateFocusUI();
     }
-  };
 
-  // Terima event langsung dari Server-Sent Events (SSE) untuk tap dari perangkat lain (HP)
-  if (typeof EventSource !== "undefined") {
-    try {
-      const eventSource = new EventSource("/api/stream");
-      eventSource.onopen = () => {
-        isSSEConnected = true;
+    // Terima event dari BroadcastChannel (dari admin tab)
+    channel.onmessage = (event) => {
+      if (!event.data) return;
+      if (event.data.type === "tap_result") {
+        lastTapTime = Date.now();
+        showTapOnTV(event.data.data, event.data.uid);
         updateFocusUI();
-      };
-      eventSource.onmessage = (event) => {
-        isSSEConnected = true;
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload.type === "tap_result" && payload.data) {
-            lastTapTime = Date.now();
-            showTapOnTV(payload.data, payload.data.uid || "");
-            updateFocusUI();
-          }
-        } catch (e) {
-          // Abaikan kesalahan parsing keepalive
+      } else if (event.data.type === "scanner_status") {
+        isScannerEnabled = !!event.data.active;
+        updateFocusUI();
+      } else if (event.data.type === "admin_presence") {
+        isAdminPresent = true;
+        lastAdminPresence = Date.now();
+        if (typeof event.data.active === "boolean") {
+          isScannerEnabled = event.data.active;
         }
-      };
-      eventSource.onerror = () => {
-        isSSEConnected = false;
         updateFocusUI();
-      };
-    } catch (err) {
-      console.warn("SSE di scanner gagal:", err);
+      }
+    };
+
+    // Terima event langsung dari Server-Sent Events (SSE) untuk tap dari perangkat lain (HP)
+    if (typeof EventSource !== "undefined") {
+      try {
+        const eventSource = new EventSource("/api/stream");
+        eventSource.onopen = () => {
+          isSSEConnected = true;
+          updateFocusUI();
+        };
+        eventSource.onmessage = (event) => {
+          isSSEConnected = true;
+          try {
+            const payload = JSON.parse(event.data);
+            if (payload.type === "tap_result" && payload.data) {
+              lastTapTime = Date.now();
+              showTapOnTV(payload.data, payload.data.uid || "");
+              updateFocusUI();
+            }
+          } catch (e) {
+            // Abaikan kesalahan parsing keepalive
+          }
+        };
+        eventSource.onerror = () => {
+          isSSEConnected = false;
+          updateFocusUI();
+        };
+      } catch (err) {
+        console.warn("SSE di scanner gagal:", err);
+      }
     }
-  }
 
-  // Focus & Status Guard: Deteksi apakah sistem pemindai aktif
-  const focusWarning = document.querySelector("#tv-focus-warning");
-  const warningTitle = document.querySelector("#tv-warning-title") || focusWarning?.querySelector("h2");
-  const warningDesc = document.querySelector("#tv-warning-desc") || focusWarning?.querySelector("p");
-  const activateBtn = document.querySelector("#btn-activate-scanner");
+    // Focus & Status Guard: Deteksi apakah sistem pemindai aktif
+    const focusWarning = document.querySelector("#tv-focus-warning");
+    const warningTitle = document.querySelector("#tv-warning-title") || focusWarning?.querySelector("h2");
+    const warningDesc = document.querySelector("#tv-warning-desc") || focusWarning?.querySelector("p");
+    const activateBtn = document.querySelector("#btn-activate-scanner");
 
-  function updateFocusUI() {
-    if (!focusWarning) return;
+    function updateFocusUI() {
+      if (!focusWarning) return;
 
-    // Jika sedang menampilkan hasil tap aktif (dalam 5.5 detik), jangan tutupi layar
-    if (Date.now() - lastTapTime < 5500) {
-      focusWarning.style.display = "none";
-      return;
-    }
+      // Jika sedang menampilkan hasil tap aktif (dalam 5.5 detik), jangan tutupi layar
+      if (Date.now() - lastTapTime < 5500) {
+        focusWarning.style.display = "none";
+        return;
+      }
 
-    // 1. Scanner dinonaktifkan dari panel admin
-    if (!isScannerEnabled) {
-      if (warningTitle) warningTitle.textContent = "Scanner Dinonaktifkan";
-      if (warningDesc) warningDesc.textContent = "Pemindaian kartu sedang dinonaktifkan dari panel admin. Aktifkan kembali melalui toggle status di dashboard admin.";
-      if (activateBtn) activateBtn.style.display = "none";
+      // 1. Scanner dinonaktifkan dari panel admin
+      if (!isScannerEnabled) {
+        if (warningTitle) warningTitle.textContent = "Scanner Dinonaktifkan";
+        if (warningDesc) warningDesc.textContent = "Pemindaian kartu sedang dinonaktifkan dari panel admin. Aktifkan kembali melalui toggle status di dashboard admin.";
+        if (activateBtn) activateBtn.style.display = "none";
+        focusWarning.style.display = "flex";
+        return;
+      }
+
+      // 2. Terputus dari server backend
+      if (!isSSEConnected) {
+        if (warningTitle) warningTitle.textContent = "Koneksi Server Terputus";
+        if (warningDesc) warningDesc.textContent = "Layar display terputus dari server aplikasi. Sedang mencoba menghubungkan kembali secara otomatis...";
+        if (activateBtn) activateBtn.style.display = "none";
+        focusWarning.style.display = "flex";
+        return;
+      }
+
+      // 3. Cek apakah Admin aktif (menangkap USB reader di background) ATAU jendela scanner ini punya fokus
+      const adminActiveNow = isAdminPresent && (Date.now() - lastAdminPresence < 4000);
+      if (adminActiveNow || document.hasFocus()) {
+        focusWarning.style.display = "none";
+        return;
+      }
+
+      // 4. Jika Admin tidak aktif dan jendela scanner tidak punya fokus:
+      // USB reader butuh fokus jendela ini untuk menerima ketikan kartu
+      if (warningTitle) warningTitle.textContent = "Scanner Tidak Aktif";
+      if (warningDesc) warningDesc.textContent = "Jendela ini sedang tidak aktif (kehilangan fokus). Klik tombol di bawah atau klik area layar ini agar reader RFID dapat membaca kartu anak.";
+      if (activateBtn) activateBtn.style.display = "inline-block";
       focusWarning.style.display = "flex";
-      return;
     }
 
-    // 2. Terputus dari server backend
-    if (!isSSEConnected) {
-      if (warningTitle) warningTitle.textContent = "Koneksi Server Terputus";
-      if (warningDesc) warningDesc.textContent = "Layar display terputus dari server aplikasi. Sedang mencoba menghubungkan kembali secara otomatis...";
-      if (activateBtn) activateBtn.style.display = "none";
-      focusWarning.style.display = "flex";
-      return;
-    }
-
-    // 3. Cek apakah Admin aktif (menangkap USB reader di background) ATAU jendela scanner ini punya fokus
-    const adminActiveNow = isAdminPresent && (Date.now() - lastAdminPresence < 4000);
-    if (adminActiveNow || document.hasFocus()) {
-      focusWarning.style.display = "none";
-      return;
-    }
-
-    // 4. Jika Admin tidak aktif dan jendela scanner tidak punya fokus:
-    // USB reader butuh fokus jendela ini untuk menerima ketikan kartu
-    if (warningTitle) warningTitle.textContent = "Scanner Tidak Aktif";
-    if (warningDesc) warningDesc.textContent = "Jendela ini sedang tidak aktif (kehilangan fokus). Klik tombol di bawah atau klik area layar ini agar reader RFID dapat membaca kartu anak.";
-    if (activateBtn) activateBtn.style.display = "inline-block";
-    focusWarning.style.display = "flex";
-  }
-
-  window.addEventListener("focus", updateFocusUI);
-  window.addEventListener("blur", updateFocusUI);
-  document.addEventListener("visibilitychange", updateFocusUI);
-  window.addEventListener("click", () => {
-    window.focus();
-    updateFocusUI();
-  });
-  if (activateBtn) {
-    activateBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
+    window.addEventListener("focus", updateFocusUI);
+    window.addEventListener("blur", updateFocusUI);
+    document.addEventListener("visibilitychange", updateFocusUI);
+    window.addEventListener("click", () => {
       window.focus();
       updateFocusUI();
     });
-  }
-  setInterval(updateFocusUI, 1000);
-  setTimeout(updateFocusUI, 300);
-
-  // Direct keystroke listener untuk pembacaan kartu di jendela scanner
-  async function sendLocalTap(uid) {
-    try {
-      const res = await fetch("/api/tap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid }),
+    if (activateBtn) {
+      activateBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.focus();
+        updateFocusUI();
       });
-      const data = await res.json();
-      showTapOnTV(data, uid);
-    } catch {
-      // Abaikan error jaringan
     }
-  }
+    setInterval(updateFocusUI, 1000);
+    setTimeout(updateFocusUI, 300);
 
-  document.addEventListener("keydown", (e) => {
-    // Jika jendela scanner sedang tidak aktif (kehilangan fokus), abaikan keystroke
-    if (!document.hasFocus()) {
-      buffer = "";
-      return;
+    // Direct keystroke listener untuk pembacaan kartu di jendela scanner
+    async function sendLocalTap(uid) {
+      try {
+        const res = await fetch("/api/tap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uid }),
+        });
+        const data = await res.json();
+        showTapOnTV(data, uid);
+      } catch {
+        // Abaikan error jaringan
+      }
     }
 
-    if (e.key === "Enter") {
-      if (buffer.length >= 3) {
-        e.preventDefault();
-        const scannedUid = buffer;
+    document.addEventListener("keydown", (e) => {
+      // Jika jendela scanner sedang tidak aktif (kehilangan fokus), abaikan keystroke
+      if (!document.hasFocus()) {
         buffer = "";
-        clearTimeout(bufferTimer);
-        sendLocalTap(scannedUid);
         return;
       }
-      buffer = "";
-      return;
-    }
 
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      buffer += e.key;
-      clearTimeout(bufferTimer);
-      bufferTimer = setTimeout(() => { buffer = ""; }, 700);
-    }
-  });
-})();
+      if (e.key === "Enter") {
+        if (buffer.length >= 3) {
+          e.preventDefault();
+          const scannedUid = buffer;
+          buffer = "";
+          clearTimeout(bufferTimer);
+          sendLocalTap(scannedUid);
+          return;
+        }
+        buffer = "";
+        return;
+      }
+
+      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        buffer += e.key;
+        clearTimeout(bufferTimer);
+        bufferTimer = setTimeout(() => { buffer = ""; }, 700);
+      }
+    });
+  }) ();
