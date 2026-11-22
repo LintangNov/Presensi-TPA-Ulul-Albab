@@ -16,7 +16,21 @@
     localStorage.setItem("absensi_scanner_active", active ? "true" : "false");
     updateScannerUI();
     channel.postMessage({ type: "scanner_status", active: active });
+    sendAdminPresence();
   }
+
+  function sendAdminPresence() {
+    channel.postMessage({
+      type: "admin_presence",
+      focused: document.hasFocus(),
+      active: isScannerActive(),
+    });
+  }
+  setInterval(sendAdminPresence, 1500);
+  window.addEventListener("focus", sendAdminPresence);
+  window.addEventListener("blur", sendAdminPresence);
+  document.addEventListener("visibilitychange", sendAdminPresence);
+  setTimeout(sendAdminPresence, 100);
 
   function showAdminToast(message, type = "info") {
     let toast = document.querySelector("#admin-toast");

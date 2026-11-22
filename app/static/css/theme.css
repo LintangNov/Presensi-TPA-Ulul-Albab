@@ -165,7 +165,8 @@ body {
 
 .admin-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .admin-sidebar {
@@ -177,6 +178,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
 }
 
 .sidebar-brand h1 {
@@ -221,7 +227,10 @@ body {
   flex: 1;
   max-width: 100%;
   padding: 1.75rem 2rem 3.5rem;
+  overflow-y: auto;
   overflow-x: auto;
+  height: 100vh;
+  box-sizing: border-box;
 }
 
 .admin-main > h2,
