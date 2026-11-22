@@ -39,6 +39,9 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    # Tutup seluruh koneksi SSE aktif agar uvicorn reload langsung restart tanpa tertahan
+    event_broadcaster.close_all()
+
     task = app.state.backup_task
     if task:
         task.cancel()
